@@ -31,25 +31,27 @@ const PLAYER_CYCLE_SHEETS = {
     }
 };
 const ENEMY_CYCLE_SHEETS = {
+    // Extra height accommodates the armor and drives. The centered collision
+    // strips keep their original 96 px and 92 px heights in source space.
     enemy: {
         sourceKey: 'enemyFlightCycleSource',
-        path: 'assets/enemy-flight-cycle.png',
+        path: 'assets/enemies/scarlet-flight.webp',
         frameWidth: 640,
-        frameHeight: 200,
-        frameCount: 5,
-        hasAlpha: true,
-        displayWidth: 112,
-        body: { w: 0.55, h: 0.48, ox: 0.10, oy: 0.24 }
-    },
-    enemy2: {
-        sourceKey: 'enemy2FlightCycleSource',
-        path: 'assets/enemy2-flight-cycle.png',
-        frameWidth: 640,
-        frameHeight: 200,
+        frameHeight: 320,
         frameCount: 4,
         hasAlpha: true,
         displayWidth: 112,
-        body: { w: 0.52, h: 0.46, ox: 0.10, oy: 0.26 }
+        body: { w: 0.55, h: 96 / 320, ox: 0.10, oy: 108 / 320 }
+    },
+    enemy2: {
+        sourceKey: 'enemy2FlightCycleSource',
+        path: 'assets/enemies/cobalt-flight.webp',
+        frameWidth: 640,
+        frameHeight: 320,
+        frameCount: 4,
+        hasAlpha: true,
+        displayWidth: 112,
+        body: { w: 0.52, h: 92 / 320, ox: 0.10, oy: 112 / 320 }
     }
 };
 const BAKED_SPRITE_ASSETS = {
@@ -147,18 +149,12 @@ const SPRITES = {
         body: { w: 0.42, h: 0.52, ox: 0.29, oy: 0.20 }
     },
     enemy: {
-        sourceKey: 'enemySource',
-        path: 'assets/enemy.png',
-        crop: { x: 88, y: 52, width: 690, height: 218 },
         displayWidth: 112,
-        body: { w: 0.62, h: 0.42, ox: 0.18, oy: 0.30 }
+        body: { w: 0.62, h: 84 / 320, ox: 0.18, oy: 120 / 320 }
     },
     enemy2: {
-        sourceKey: 'enemy2Source',
-        path: 'assets/enemy2.png',
-        crop: { x: 78, y: 44, width: 690, height: 226 },
         displayWidth: 112,
-        body: { w: 0.60, h: 0.40, ox: 0.20, oy: 0.30 }
+        body: { w: 0.60, h: 80 / 320, ox: 0.20, oy: 120 / 320 }
     },
     // L3 vertical enemy roster (hasAlpha PNGs from Imagine).
     enemyDart: {
@@ -303,6 +299,10 @@ const PLAYER_FRAMES = sheetRowFrames(PLAYER_CYCLE_SHEETS.flight, 'player-flight'
 const ENEMY_FRAMES = sheetRowFrames(ENEMY_CYCLE_SHEETS.enemy, 'enemy-flight')
     .concat(sheetRowFrames(ENEMY_CYCLE_SHEETS.enemy2, 'enemy2-flight'));
 const SPRITE_FRAMES = PLAYER_FRAMES.concat(ENEMY_FRAMES);
+// Spawn and fallback art share the neutral flight cell and its untrimmed pivot.
+for (const key of ['enemy', 'enemy2']) {
+    SPRITE_FRAMES.push({ ...ENEMY_FRAMES.find(frame => frame.key === key + '-flight-0'), key });
+}
 
 Object.entries(BAKED_SPRITE_ASSETS).forEach(([key, asset]) => {
     SPRITES[key] = Object.assign({ hasAlpha: true }, SPRITES[key], asset);
@@ -506,6 +506,7 @@ const SFX_SAMPLE_FILES = [
     'assets/audio/sfx/warning.ogg'
 ];
 function preload(scene) {
+    scene.load.multiatlas('enemy-poses', 'assets/enemies/flight/flight.json', 'assets/enemies/flight/');
     const loadedImages = new Set();
     Object.values(SPRITES)
         .concat(Object.values(PLAYER_SHEETS))
@@ -546,7 +547,8 @@ function files() {
         .concat(Object.values(ENEMY_CYCLE_SHEETS))
         .filter(asset => asset.path).map(asset => asset.path)
         .concat(Object.values(AUDIO_TRACKS).flatMap(track => track.urls || []))
-        .concat(SFX_SAMPLE_FILES))];
+        .concat(SFX_SAMPLE_FILES, 'assets/enemies/flight/flight.json', 'assets/enemies/flight/flight-0.webp',
+            'assets/enemies/flight/flight-1.webp'))];
 }
 function getPlayerSheetRowCrop(row) {
     return {

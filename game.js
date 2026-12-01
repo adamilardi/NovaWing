@@ -2113,6 +2113,7 @@ function update(time, delta) {
         updateEnemyMovement(e, frameDelta);
         maybeFireEnemyShot.call(this, e, simTime);
         updateEnemyAnimation(e, simTime, frameDelta);
+        updateEnemyPose(e, simTime);
         if (e.damageVisual) {
             e.damageVisual.setPosition(e.x, e.y).setRotation(e.rotation);
             e.damageVisual.setAlpha(0.65 + Math.sin(simTime * 0.025) * 0.2);
@@ -8337,6 +8338,7 @@ function maybeFireEnemyShot(enemy, time) {
             { vx: 0, vy: speed },
             { vx: 0, vy: -speed }
         ];
+        let released = false;
         dirs.forEach(d => {
             const shot = enemyBullets.get(enemy.x, enemy.y);
             if (!shot) return;
@@ -8346,8 +8348,9 @@ function maybeFireEnemyShot(enemy, time) {
             faceHostileRound(shot, d.vx, d.vy);
             shot.setDepth(2);
             shot.body.setSize(shot.width * 0.7, shot.height * 0.7, true);
+            released = true;
         });
-        enemy.enemyAnimationFiredAt = time;
+        if (released) enemy.enemyAnimationFiredAt = time;
         sfx.enemyShoot(enemy.x);
         return;
     }
@@ -8951,7 +8954,10 @@ function updateEnemyMovement(enemy, frameDelta) {
                 skipPathClamp: true,
                 allowDuringBoss: false
             });
-            if (mine) enemy.enemyAnimationFiredAt = playtestNow(scene);
+            if (mine) {
+                enemy.lastMineDeployedAt = playtestNow(scene);
+                enemy.enemyAnimationFiredAt = enemy.lastMineDeployedAt;
+            }
         }
         return;
     }
@@ -9061,7 +9067,7 @@ function updateEnemyAnimation(enemy, time, frameDelta) {
     const width = enemy.displayWidth;
     const phase = time * 0.028 + enemy.enemyAnimationPhase;
     const thrust = 0.5 + 0.3 * Math.sin(phase) + 0.2 * Math.sin(phase * 1.73);
-    const engineX = width * 0.29;
+    const engineX = width * 0.335;
     const length = 14 + thrust * 12 + Math.abs(lateral) * 0.025;
     const bakedThrust = enemyHasBakedThrust(enemy);
     if (!bakedThrust) {
@@ -9069,9 +9075,6 @@ function updateEnemyAnimation(enemy, time, frameDelta) {
         fx.fillTriangle(engineX, -7, engineX + length, 0, engineX, 7);
         fx.fillStyle(0x8dffff, 0.45 + thrust * 0.25);
         fx.fillTriangle(engineX, -3, engineX + length * 0.75, 0, engineX, 3);
-    } else {
-        fx.fillStyle(0x8dffff, 0.18 + thrust * 0.12);
-        fx.fillCircle(engineX, 0, 2 + thrust * 2);
     }
 
     // Telegraph only a shot that is eligible to fire in the current lane.
@@ -9089,6 +9092,46 @@ function updateEnemyAnimation(enemy, time, frameDelta) {
             fx.fillTriangle(noseX, -1, noseX - 15 * flash, 2, noseX, 5);
         }
     }
+}
+
+// Pre-baked Spine poses keep dense waves to a single visible hull per ship. The
+// original sprite still owns movement, flight-frame selection, damage and collision.
+function updateEnemyPose(enemy, time) {
+    const mineBay = enemy.enemyType === 'mineDropper';
+    const sinceRelease = time - (mineBay ? enemy.lastMineDeployedAt : enemy.enemyAnimationFiredAt);
+    const untilRelease = (mineBay ? enemy.nextMineAt : enemy.nextShotAt) - time;
+    const flight = Math.sin(time * 0.005 + enemy.enemyAnimationPhase) * 0.22
+        + Phaser.Math.Clamp(enemy.enemyAnimationBank / 30, -0.24, 0.24);
+    let bend = flight;
+    if (sinceRelease >= 0 && sinceRelease < 240) {
+        // Snap through neutral just after release, then settle back into flight.
+        bend = sinceRelease < 65 ? 1 - 1.85 * sinceRelease / 65
+            : Phaser.Math.Linear(-0.85, flight, (sinceRelease - 65) / 175);
+    } else if (untilRelease >= 0 && untilRelease < 320 &&
+        (mineBay || (enemy.canShoot && (enemy.usesRadialShot || enemyInFireRange(enemy))))) {
+        bend = Phaser.Math.Linear(flight, 1, Phaser.Math.SmoothStep(320 - untilRelease, 0, 270));
+    }
+
+    const frame = enemy.texture.key + '/' + Math.round(8 + 8 * bend);
+    const textures = enemy.scene.textures;
+    if (!textures.exists('enemy-poses') || !textures.get('enemy-poses').has(frame)) {
+        if (enemy.poseVisual) enemy.poseVisual.setVisible(false);
+        enemy.setVisible(true);
+        return;
+    }
+    if (!enemy.poseVisual) enemy.poseVisual = enemy.scene.add.image(enemy.x, enemy.y, 'enemy-poses', frame);
+    const visual = enemy.poseVisual;
+    if (visual.frame.name !== frame) visual.setFrame(frame);
+    const scale = enemy.displayWidth / 128;
+    visual.setPosition(enemy.x, enemy.y).setRotation(enemy.rotation).setScale(scale)
+        .setFlip(enemy.flipX, enemy.flipY).setDepth(enemy.depth).setAlpha(enemy.alpha);
+    if (enemy.isTinted || enemy.tintMode === Phaser.TintModes.FILL) {
+        visual.setTint(enemy.tintTopLeft).setTintMode(enemy.tintMode);
+    } else if (visual.isTinted || visual.tintMode === Phaser.TintModes.FILL) {
+        visual.clearTint();
+    }
+    enemy.setVisible(false);
+    visual.setVisible(true);
 }
 
 function updateRosterEnemyAnimation(enemy, time, frameDelta) {
@@ -9139,27 +9182,19 @@ function updateRosterEnemyAnimation(enemy, time, frameDelta) {
         fx.fillStyle(0xfff3df, strength * 0.65);
         fx.fillCircle(x, y, radius * 0.6);
     };
-    if (enemy.texture && enemy.texture.key === 'enemyDart') {
-        // Articulated reactor shutters, selected by texture. The simulation
-        // clock and existing shot timestamp own anticipation/recoil; no timers
-        // or projectile callbacks are introduced on pooled enemies.
-        const opening = Math.max(charge, flash);
-        const hingeY = h * 0.15;
-        const hingeX = w * 0.08;
-        const length = w * 0.22;
-        const spread = opening * 0.85;
+    const dartHull = enemy.texture.key === 'enemyDart';
+    if (dartHull || enemy.texture.key === 'enemyRiser') {
+        // Match the paired nozzles on the nose-down delta and nose-up interceptor.
+        const engineY = h * (dartHull ? -0.34 : 0.31);
+        const engineX = w * (dartHull ? 0.061 : 0.079);
         for (const side of [-1, 1]) {
-            const x = side * hingeX;
-            const tipX = x + side * length * Math.cos(spread);
-            const tipY = hingeY - length * Math.sin(spread);
-            fx.fillStyle(0x321b2d, 1);
-            fx.fillTriangle(x, hingeY - 2, tipX, tipY, x, hingeY + 3);
-            fx.lineStyle(1.2, 0xffb34d, 0.65 + opening * 0.35);
-            fx.lineBetween(x, hingeY - 2, tipX, tipY);
+            const x = side * engineX;
+            const trail = (4 + pulse * 5) * (dartHull ? -1 : 1);
+            fx.fillStyle(dartHull ? 0xffa74b : 0x66dfff, 0.45);
+            fx.fillEllipse(x, engineY + trail / 2, w * 0.11, Math.abs(trail));
+            glow(x, engineY, 1.6 + pulse, 0.55);
         }
-        glow(0, hingeY, 1.5 + opening * 3, 0.2 + opening * 0.7);
-    }
-    if (type === 'orbiter') {
+    } else if (type === 'orbiter') {
         // Counter-rotating core arcs emphasize its circular flight and radial attack.
         const radius = w * (0.15 + charge * 0.025 + flash * 0.08);
         fx.lineStyle(1.5, color, 0.35 + charge * 0.4);
@@ -9171,7 +9206,9 @@ function updateRosterEnemyAnimation(enemy, time, frameDelta) {
         }
         glow(0, -h * 0.04, 3 + charge * 3 + flash * 4, 0.35 + pulse * 0.2 + charge * 0.4);
     } else if (type === 'splitter') {
-        glow(-w * 0.04, 0, 3 + pulse * 1.5 + charge * 3 + flash * 3, 0.4 + charge * 0.5);
+        glow(w * 0.18, 0, 3 + pulse * 1.5 + charge * 3 + flash * 3, 0.4 + charge * 0.5);
+    } else if (type === 'splitterDrone') {
+        glow(w * (enemy.flipX ? 0.44 : -0.44), 0, 2 + pulse, 0.55);
     } else if (enemy.animationId === 'prismLens') {
         // Nose petals from the prism-battery manifest. Local graphics only.
         const opening = Math.max(charge, flash * 0.35);
@@ -9221,8 +9258,8 @@ function updateRosterEnemyAnimation(enemy, time, frameDelta) {
             } else {
                 fx.fillTriangle(engineX, -3, engineX + length * direction, 0, engineX, 3);
             }
+            glow(engineX, engineY, 1.5 + pulse, 0.35 + pulse * 0.25);
         }
-        glow(engineX, engineY, 1.5 + pulse, 0.35 + pulse * 0.25);
     }
     if (type !== 'orbiter' && (charge > 0 || flash > 0)) {
         // Keep the firing cue at the actual projectile origin, including rotated art.
@@ -12040,6 +12077,9 @@ function releasePowerup(scene, powerup) {
 
 function resetPooledEnemyState(sprite) {
     if (!sprite) return;
+    if (sprite.poseVisual) sprite.poseVisual.destroy();
+    sprite.poseVisual = null;
+    sprite.lastMineDeployedAt = -Infinity;
     if (sprite.damageVisual) sprite.damageVisual.destroy();
     sprite.damageVisual = null;
     sprite.spawnHealth = null;
@@ -14032,9 +14072,7 @@ function createPlayerAnimations(scene) {
 
 function createEnemyAnimations(scene) {
     const assets = window.NovaWingAssets || {};
-    const enemy = (assets.enemyFlightKeys || ['enemy']).slice();
-    // The last cell's exhaust is a shattered streak, not the next thrust pose.
-    if (enemy[enemy.length - 1] === 'enemy-flight-4') enemy.pop();
+    const enemy = assets.enemyFlightKeys || ['enemy'];
     createPlayerAnimation(scene, ENEMY_ANIMATION_KEYS.regular,
         enemy.length >= 3 ? pingPongKeys(enemy) : enemy, 10, -1);
     const enemy2 = assets.enemy2FlightKeys || ['enemy2'];

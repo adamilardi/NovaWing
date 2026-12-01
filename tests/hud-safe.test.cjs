@@ -99,8 +99,9 @@ test('flight loops skip the broken cells and ease back', () => {
     assert.ok(source.includes('function pingPongKeys(keys)'), 'ping-pong helper missing');
     assert.ok(source.includes("boost[boost.length - 1] === 'player-boost-4'"),
         'shrunken boost frame still plays');
-    assert.ok(source.includes("enemy[enemy.length - 1] === 'enemy-flight-4'"),
-        'shattered enemy exhaust still plays');
+    const assets = require('../src/assets.js');
+    assert.equal(assets.enemyFlightKeys.length, 4);
+    assert.equal(assets.enemy2FlightKeys.length, 4);
     assert.ok(source.includes("'player-flight-0', 'player-flight-1', 'player-flight-4', 'player-flight-1'"),
         'cruise plays the hair-loop cells');
     assert.equal(source.includes('pingPongKeys(assets.playerFlightKeys)'), false,

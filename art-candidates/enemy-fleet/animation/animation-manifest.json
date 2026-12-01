@@ -1,0 +1,751 @@
+{
+  "version": 1,
+  "candidateId": "enemy-fleet",
+  "method": "Spine 4.3 bone poses baked from installed Phaser art",
+  "atlas": "../../../assets/enemies/flight/flight.json",
+  "preview": "flight-and-fire.webm",
+  "generator": "bake.mjs",
+  "coordinates": "Hinge, falloff ellipse and travel are normalized to the installed image. Atlas sourceSize includes 18 px padding around a 128 px wide ship. Origin is centered.",
+  "states": {
+    "flight": "Loop around neutral pose 8 with banking and a per-ship phase.",
+    "windup": "Eligible shots and mine drops spread the articulated parts over 270 ms and hold through release at 320 ms.",
+    "recoil": "On emission, reach the kickback pose at 65 ms and recover by 240 ms."
+  },
+  "rigs": [
+    {
+      "texture": "enemy",
+      "source": "../../../assets/enemies/scarlet-flight.webp",
+      "displayWidth": 112,
+      "body": {
+        "w": 0.55,
+        "h": 0.3,
+        "ox": 0.1,
+        "oy": 0.3375
+      },
+      "bones": [
+        {
+          "name": "upper-swept-wing",
+          "hinge": [
+            0.52,
+            0.4
+          ],
+          "zone": [
+            0.68,
+            0.34,
+            0.23,
+            0.19
+          ],
+          "degrees": -7,
+          "travel": [
+            0.005,
+            -0.014
+          ]
+        },
+        {
+          "name": "lower-swept-wing",
+          "hinge": [
+            0.51,
+            0.6
+          ],
+          "zone": [
+            0.68,
+            0.68,
+            0.23,
+            0.19
+          ],
+          "degrees": 7,
+          "travel": [
+            0.005,
+            0.014
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemy2",
+      "source": "../../../assets/enemies/cobalt-flight.webp",
+      "displayWidth": 112,
+      "body": {
+        "w": 0.52,
+        "h": 0.2875,
+        "ox": 0.1,
+        "oy": 0.35
+      },
+      "bones": [
+        {
+          "name": "upper-scythe",
+          "hinge": [
+            0.58,
+            0.41
+          ],
+          "zone": [
+            0.35,
+            0.35,
+            0.34,
+            0.19
+          ],
+          "degrees": 8,
+          "travel": [
+            -0.012,
+            -0.015
+          ]
+        },
+        {
+          "name": "lower-scythe",
+          "hinge": [
+            0.58,
+            0.6
+          ],
+          "zone": [
+            0.35,
+            0.68,
+            0.34,
+            0.19
+          ],
+          "degrees": -8,
+          "travel": [
+            -0.012,
+            0.015
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyDart",
+      "source": "../../../assets/enemy-dart.png",
+      "displayWidth": 52,
+      "body": {
+        "w": 0.55,
+        "h": 0.58,
+        "ox": 0.22,
+        "oy": 0.2
+      },
+      "bones": [
+        {
+          "name": "port-delta",
+          "hinge": [
+            0.37,
+            0.37
+          ],
+          "zone": [
+            0.22,
+            0.34,
+            0.25,
+            0.17
+          ],
+          "degrees": 7,
+          "travel": [
+            -0.018,
+            0.025
+          ]
+        },
+        {
+          "name": "starboard-delta",
+          "hinge": [
+            0.63,
+            0.37
+          ],
+          "zone": [
+            0.78,
+            0.34,
+            0.25,
+            0.17
+          ],
+          "degrees": -7,
+          "travel": [
+            0.018,
+            0.025
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyRiser",
+      "source": "../../../assets/enemy-riser.png",
+      "displayWidth": 50,
+      "body": {
+        "w": 0.55,
+        "h": 0.58,
+        "ox": 0.22,
+        "oy": 0.2
+      },
+      "bones": [
+        {
+          "name": "port-scythe",
+          "hinge": [
+            0.34,
+            0.61
+          ],
+          "zone": [
+            0.19,
+            0.48,
+            0.2,
+            0.26
+          ],
+          "degrees": -8,
+          "travel": [
+            -0.018,
+            -0.023
+          ]
+        },
+        {
+          "name": "starboard-scythe",
+          "hinge": [
+            0.66,
+            0.61
+          ],
+          "zone": [
+            0.81,
+            0.48,
+            0.2,
+            0.26
+          ],
+          "degrees": 8,
+          "travel": [
+            0.018,
+            -0.023
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyStrafer",
+      "source": "../../../assets/enemy-strafer.png",
+      "displayWidth": 88,
+      "body": {
+        "w": 0.62,
+        "h": 0.48,
+        "ox": 0.19,
+        "oy": 0.26
+      },
+      "bones": [
+        {
+          "name": "left-thruster",
+          "hinge": [
+            0.32,
+            0.54
+          ],
+          "zone": [
+            0.13,
+            0.54,
+            0.22,
+            0.42
+          ],
+          "degrees": 18,
+          "travel": [
+            -0.08,
+            0.045
+          ]
+        },
+        {
+          "name": "right-thruster",
+          "hinge": [
+            0.6799999999999999,
+            0.54
+          ],
+          "zone": [
+            0.87,
+            0.54,
+            0.22,
+            0.42
+          ],
+          "degrees": -18,
+          "travel": [
+            0.08,
+            0.045
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyMineDropper",
+      "source": "../../../assets/enemy-minedropper.png",
+      "displayWidth": 72,
+      "body": {
+        "w": 0.58,
+        "h": 0.52,
+        "ox": 0.21,
+        "oy": 0.24
+      },
+      "bones": [
+        {
+          "name": "left-bay-door",
+          "hinge": [
+            0.28,
+            0.33
+          ],
+          "zone": [
+            0.15,
+            0.54,
+            0.23,
+            0.37
+          ],
+          "degrees": -24,
+          "travel": [
+            -0.07,
+            0.065
+          ]
+        },
+        {
+          "name": "right-bay-door",
+          "hinge": [
+            0.72,
+            0.33
+          ],
+          "zone": [
+            0.85,
+            0.54,
+            0.23,
+            0.37
+          ],
+          "degrees": 24,
+          "travel": [
+            0.07,
+            0.065
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyOrbiter",
+      "source": "../../../assets/enemy-orbiter.png",
+      "displayWidth": 70,
+      "body": {
+        "w": 0.6,
+        "h": 0.55,
+        "ox": 0.2,
+        "oy": 0.22
+      },
+      "bones": [
+        {
+          "name": "left-emitter",
+          "hinge": [
+            0.32,
+            0.62
+          ],
+          "zone": [
+            0.17,
+            0.76,
+            0.24,
+            0.33
+          ],
+          "degrees": -16,
+          "travel": [
+            -0.1,
+            0.037
+          ]
+        },
+        {
+          "name": "right-emitter",
+          "hinge": [
+            0.6799999999999999,
+            0.62
+          ],
+          "zone": [
+            0.83,
+            0.76,
+            0.24,
+            0.33
+          ],
+          "degrees": 16,
+          "travel": [
+            0.1,
+            0.037
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "splitter",
+      "source": "../../../assets/splitter.png",
+      "displayWidth": 124,
+      "body": {
+        "w": 0.68,
+        "h": 0.4,
+        "ox": 0.14,
+        "oy": 0.3
+      },
+      "bones": [
+        {
+          "name": "upper-fuselage",
+          "hinge": [
+            0.65,
+            0.45
+          ],
+          "zone": [
+            0.38,
+            0.42,
+            0.45,
+            0.21
+          ],
+          "degrees": -5,
+          "travel": [
+            0.006,
+            -0.045
+          ]
+        },
+        {
+          "name": "lower-fuselage",
+          "hinge": [
+            0.65,
+            0.55
+          ],
+          "zone": [
+            0.38,
+            0.59,
+            0.45,
+            0.21
+          ],
+          "degrees": 5,
+          "travel": [
+            0.006,
+            0.045
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "splitterDrone",
+      "source": "../../../assets/splitter-drone.png",
+      "displayWidth": 54,
+      "body": {
+        "w": 0.58,
+        "h": 0.48,
+        "ox": 0.22,
+        "oy": 0.26
+      },
+      "bones": [
+        {
+          "name": "drive-collar",
+          "hinge": [
+            0.33,
+            0.5
+          ],
+          "zone": [
+            0.18,
+            0.5,
+            0.19,
+            0.35
+          ],
+          "degrees": 0,
+          "travel": [
+            -0.026,
+            0
+          ]
+        },
+        {
+          "name": "swept-wing",
+          "hinge": [
+            0.46,
+            0.56
+          ],
+          "zone": [
+            0.21,
+            0.7,
+            0.21,
+            0.28
+          ],
+          "degrees": 6,
+          "travel": [
+            0.012,
+            0.02
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyEmber",
+      "source": "../../../assets/enemy-ember.png",
+      "displayWidth": 96,
+      "body": {
+        "w": 0.62,
+        "h": 0.42,
+        "ox": 0.1,
+        "oy": 0.29
+      },
+      "bones": [
+        {
+          "name": "upper-vane",
+          "hinge": [
+            0.53,
+            0.43
+          ],
+          "zone": [
+            0.7,
+            0.23,
+            0.28,
+            0.41
+          ],
+          "degrees": 18,
+          "travel": [
+            -0.025,
+            -0.1
+          ]
+        },
+        {
+          "name": "lower-vane",
+          "hinge": [
+            0.53,
+            0.57
+          ],
+          "zone": [
+            0.7,
+            0.77,
+            0.28,
+            0.41
+          ],
+          "degrees": -18,
+          "travel": [
+            -0.025,
+            0.1
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "flareMirror",
+      "source": "../../../assets/enemy-flare-mirror.png",
+      "displayWidth": 64,
+      "body": {
+        "w": 0.55,
+        "h": 0.55,
+        "ox": 0.22,
+        "oy": 0.22
+      },
+      "bones": [
+        {
+          "name": "left-mirror",
+          "hinge": [
+            0.39,
+            0.51
+          ],
+          "zone": [
+            0.15,
+            0.52,
+            0.29,
+            0.38
+          ],
+          "degrees": 20,
+          "travel": [
+            -0.06,
+            0
+          ]
+        },
+        {
+          "name": "right-mirror",
+          "hinge": [
+            0.61,
+            0.51
+          ],
+          "zone": [
+            0.85,
+            0.52,
+            0.29,
+            0.38
+          ],
+          "degrees": -20,
+          "travel": [
+            0.06,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyGateLantern",
+      "source": "../../../assets/enemy-gate-lantern.png",
+      "displayWidth": 60,
+      "body": {
+        "w": 0.6,
+        "h": 0.62,
+        "ox": 0.2,
+        "oy": 0.04
+      },
+      "bones": [
+        {
+          "name": "left-cage",
+          "hinge": [
+            0.39,
+            0.47
+          ],
+          "zone": [
+            0.21,
+            0.56,
+            0.29,
+            0.46
+          ],
+          "degrees": -12,
+          "travel": [
+            -0.09,
+            0.025
+          ]
+        },
+        {
+          "name": "right-cage",
+          "hinge": [
+            0.61,
+            0.47
+          ],
+          "zone": [
+            0.79,
+            0.56,
+            0.29,
+            0.46
+          ],
+          "degrees": 12,
+          "travel": [
+            0.09,
+            0.025
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemySpore",
+      "source": "../../../assets/enemy-spore.png",
+      "displayWidth": 112,
+      "body": {
+        "w": 0.49,
+        "h": 0.5,
+        "ox": 0.16,
+        "oy": 0.3
+      },
+      "bones": [
+        {
+          "name": "tendrils",
+          "hinge": [
+            0.62,
+            0.46
+          ],
+          "zone": [
+            0.79,
+            0.67,
+            0.35,
+            0.41
+          ],
+          "degrees": -20,
+          "travel": [
+            0.04,
+            0.06
+          ]
+        },
+        {
+          "name": "spore-sac",
+          "hinge": [
+            0.38,
+            0.46
+          ],
+          "zone": [
+            0.35,
+            0.29,
+            0.29,
+            0.28
+          ],
+          "degrees": 8,
+          "travel": [
+            -0.035,
+            -0.09
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyReefSkimmer",
+      "source": "../../../assets/enemy-reef-skimmer.png",
+      "displayWidth": 104,
+      "body": {
+        "w": 0.72,
+        "h": 0.42,
+        "ox": 0.1,
+        "oy": 0.28
+      },
+      "bones": [
+        {
+          "name": "dorsal-fin",
+          "hinge": [
+            0.55,
+            0.43
+          ],
+          "zone": [
+            0.7,
+            0.27,
+            0.27,
+            0.31
+          ],
+          "degrees": 24,
+          "travel": [
+            -0.02,
+            -0.11
+          ]
+        },
+        {
+          "name": "ventral-fin",
+          "hinge": [
+            0.55,
+            0.58
+          ],
+          "zone": [
+            0.7,
+            0.74,
+            0.27,
+            0.31
+          ],
+          "degrees": -24,
+          "travel": [
+            -0.02,
+            0.11
+          ]
+        }
+      ]
+    },
+    {
+      "texture": "enemyReefAngler",
+      "source": "../../../assets/enemy-reef-angler.png",
+      "displayWidth": 124,
+      "body": {
+        "w": 0.68,
+        "h": 0.6,
+        "ox": 0.16,
+        "oy": 0.2
+      },
+      "bones": [
+        {
+          "name": "jaw",
+          "hinge": [
+            0.47,
+            0.62
+          ],
+          "zone": [
+            0.24,
+            0.7,
+            0.32,
+            0.28
+          ],
+          "degrees": 16,
+          "travel": [
+            0,
+            0.09
+          ]
+        },
+        {
+          "name": "lure",
+          "hinge": [
+            0.27,
+            0.36
+          ],
+          "zone": [
+            0.15,
+            0.2,
+            0.2,
+            0.29
+          ],
+          "degrees": -18,
+          "travel": [
+            -0.025,
+            -0.04
+          ]
+        }
+      ]
+    }
+  ]
+}
