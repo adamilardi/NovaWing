@@ -6,8 +6,7 @@ const config = {
     height: 600,
     parent: 'game-container',
     backgroundColor: '#04060f',
-    // Phaser 3 defaulted roundPixels to true; Phaser 4 defaults it to false.
-    // Keep the v3-era pixel snapping so sprite placement matches the old look.
+    // Snap sprite placement to whole pixels.
     roundPixels: true,
     scale: {
         mode: Phaser.Scale.FIT,
@@ -2270,8 +2269,7 @@ function flashCombatTarget(scene, target, tint, duration) {
     if (!scene || !target || !target.active) return;
     const flashToken = (target.combatFlashToken || 0) + 1;
     target.combatFlashToken = flashToken;
-    // Phaser 4 removed setTintFill; FILL is now a tint mode. clearTint below
-    // resets the mode to MULTIPLY, so later multiply tints are unaffected.
+    // clearTint restores MULTIPLY after the fill flash.
     target.setTint(tint).setTintMode(Phaser.TintModes.FILL);
     segmentScope.delay(scene, duration, () => {
         if (target.active && target.combatFlashToken === flashToken) target.clearTint();
@@ -7192,8 +7190,7 @@ function playBossDeath(scene, wreck) {
     pieces.forEach(piece => piece.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL));
     scene.time.delayedCall(70, () => {
         pieces.forEach(piece => {
-            // Phaser 4 keeps the tint mode across setTint calls (v3 reset it),
-            // so restore MULTIPLY explicitly for the ember glow.
+            // setTint preserves the fill mode, so switch to MULTIPLY for the ember glow.
             if (piece.img.active) piece.img.setTint(0xffaa77).setTintMode(Phaser.TintModes.MULTIPLY);
         });
     });
@@ -14118,9 +14115,7 @@ function createExplosion(scene, x, y, quantity, options = {}) {
         });
     }
 
-    // Phaser 4: add.particles returns the emitter directly (the pre-3.60
-    // ParticleEmitterManager + createEmitter split is gone). emitting: false
-    // keeps it a one-shot burst; explode() fires regardless of that flag.
+    // Disable continuous emission and trigger the one-shot burst with explode().
     const emitter = scene.add.particles(x, y, textureKey, {
         lifespan: { min: 220, max: 620 },
         speed: { min: 60, max: 40 + quantity * 6 },

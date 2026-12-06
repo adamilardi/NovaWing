@@ -654,9 +654,9 @@
           "y": 563.6231039814948,
           "callers": [
             "    at initialize.hitPlayer (http://127.0.0.1:4000/game.js?v=1.3.19:1953:18)",
-            "    at initialize.collideSpriteVsGroup (https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js:1:619931)",
-            "    at initialize.collideHandler (https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js:1:618871)",
-            "    at initialize.collideObjects (https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js:1:618600)"
+            "    at initialize.collideSpriteVsGroup (phaser.min.js:1:619931)",
+            "    at initialize.collideHandler (phaser.min.js:1:618871)",
+            "    at initialize.collideObjects (phaser.min.js:1:618600)"
           ]
         }
       ],
