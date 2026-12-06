@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "candidateId": "open-space-boss",
+  "level": 1,
+  "canonicalSource": "../../../assets/boss-ship.png",
+  "facing": "left",
+  "canvasPx": [
+    420,
+    220
+  ],
+  "rootPivotPx": [
+    210,
+    110
+  ],
+  "displayWidth": 340,
+  "physicsBody": "SPRITES.bossShip.body",
+  "art": {
+    "skeleton": "../../../assets/bosses/spine/volley.json",
+    "atlas": "../../../assets/bosses/spine/open-space.atlas",
+    "page": "../../../assets/bosses/spine/open-space.png"
+  },
+  "states": [
+    {
+      "name": "volley",
+      "method": "Spine region attachments",
+      "track": "open-space-volley",
+      "bones": [
+        "jaw",
+        "upper-pod",
+        "lower-pod"
+      ],
+      "loop": false,
+      "durationSeconds": 0.78,
+      "releaseEvent": "release",
+      "clock": "bossNextVolleyAt and the actual fireBossVolley timestamp"
+    }
+  ],
+  "preview": "volley.webm"
+}

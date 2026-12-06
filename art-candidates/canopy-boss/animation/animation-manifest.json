@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "candidateId": "canopy-boss",
+  "level": 16,
+  "canonicalSource": "../../../assets/boss-tropical.png",
+  "facing": "left",
+  "canvasPx": [
+    420,
+    220
+  ],
+  "rootPivotPx": [
+    210,
+    110
+  ],
+  "displayWidth": 340,
+  "physicsBody": "SPRITES.bossShip.body",
+  "art": {
+    "skeleton": "../../../assets/bosses/spine/volley.json",
+    "atlas": "../../../assets/bosses/spine/canopy.atlas",
+    "page": "../../../assets/bosses/spine/canopy.png"
+  },
+  "states": [
+    {
+      "name": "volley",
+      "method": "Spine region attachments",
+      "track": "canopy-volley",
+      "bones": [
+        "jaw"
+      ],
+      "loop": false,
+      "durationSeconds": 0.78,
+      "releaseEvent": "release",
+      "clock": "bossNextVolleyAt and the actual fireBossVolley timestamp"
+    }
+  ],
+  "preview": "volley.webm"
+}

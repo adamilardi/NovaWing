@@ -1,0 +1,11 @@
+open-space.png
+size:424,320
+filter:Linear,Linear
+hull
+bounds:2,2,420,220
+jaw
+bounds:2,226,139,90
+upper-pod
+bounds:152,226,103,70
+lower-pod
+bounds:260,226,111,78

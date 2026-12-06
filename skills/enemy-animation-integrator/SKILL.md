@@ -18,9 +18,9 @@ For NovaWing, inspect these current integration points rather than assuming they
 - `applyShipSize` and `applySpriteBody`: collision dimensions derive from source sprite dimensions and normalized metadata. Frame changes must preserve intended world-space body size and offsets.
 - Enemy spawning, firing, update, destruction, and recycling: find actual callers with `rg`. Inspect `enemyAnimationFx` cleanup and the existing segment/timer ownership before attaching new callbacks.
 
-## Connect states to behavior
-
 ## NovaWing playback
+
+For Spine region rigs on classic horizontal bosses, use the [Spine volley workflow](references/spine-volley.md). It covers loader registration, entry-gated warning time, sampling the authored release pose, damage flashes, and browser verification.
 
 Select motion by enemy type or by an animation id stored on that enemy. Do not branch on the current level number.
 

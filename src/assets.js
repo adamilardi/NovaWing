@@ -81,6 +81,15 @@ const BAKED_SPRITE_ASSETS = {
         body: { w: 0.62, h: 0.55, ox: 0.19, oy: 0.22 } },
     neonChoir: { path: 'assets/bosses/neon-choir.png', sourceKey: 'neonChoirSource', hasAlpha: true,
         body: { w: 0.72, h: 0.72, ox: 0.08, oy: 0.14 } },
+    openSpaceSky: { path: 'assets/levels/open-space.webp', sourceKey: 'openSpaceSkySource' },
+    canyonSky: { path: 'assets/levels/the-canyon.webp', sourceKey: 'canyonSkySource' },
+    singularitySky: { path: 'assets/levels/singularity-run.webp', sourceKey: 'singularitySkySource' },
+    flightAsteroid: { path: 'assets/levels/terrain/flight-asteroid.png', sourceKey: 'flightAsteroidSource' },
+    flightMine: { path: 'assets/levels/terrain/flight-mine.png', sourceKey: 'flightMineSource',
+        frameConfig: { frameWidth: 60, frameHeight: 60 } },
+    flightCrystal: { path: 'assets/levels/terrain/flight-crystal.png', sourceKey: 'flightCrystalSource',
+        frameConfig: { frameWidth: 76, frameHeight: 78 } },
+    flightWreck: { path: 'assets/levels/terrain/flight-wreck.png', sourceKey: 'flightWreckSource' },
     ashenSurface: { path: 'assets/levels/terrain/ashen-surface.png', sourceKey: 'ashenSurfaceSource', hasAlpha: true },
     ashenGraveyard: { path: 'assets/levels/ashen-graveyard.png', sourceKey: 'ashenGraveyardSource', hasAlpha: false },
     foundryWall: { path: 'assets/levels/terrain/foundry-wall.png', sourceKey: 'foundryWallSource', hasAlpha: true },
@@ -505,7 +514,14 @@ const SFX_SAMPLE_FILES = [
     'assets/audio/sfx/spark.ogg',
     'assets/audio/sfx/warning.ogg'
 ];
+const volleyRigDir = 'assets/bosses/spine/';
+const volleySkins = ['open-space', 'canopy'];
+
 function preload(scene) {
+    if (scene.load.spineAtlas) {
+        scene.load.spineJson('boss-volley', volleyRigDir + 'volley.json');
+        volleySkins.forEach(skin => scene.load.spineAtlas(skin, volleyRigDir + skin + '.atlas'));
+    }
     scene.load.multiatlas('enemy-poses', 'assets/enemies/flight/flight.json', 'assets/enemies/flight/');
     const loadedImages = new Set();
     Object.values(SPRITES)
@@ -548,7 +564,8 @@ function files() {
         .filter(asset => asset.path).map(asset => asset.path)
         .concat(Object.values(AUDIO_TRACKS).flatMap(track => track.urls || []))
         .concat(SFX_SAMPLE_FILES, 'assets/enemies/flight/flight.json', 'assets/enemies/flight/flight-0.webp',
-            'assets/enemies/flight/flight-1.webp'))];
+            'assets/enemies/flight/flight-1.webp', volleyRigDir + 'volley.json',
+            volleySkins.flatMap(skin => ['.atlas', '.png'].map(ext => volleyRigDir + skin + ext))))];
 }
 function getPlayerSheetRowCrop(row) {
     return {
@@ -666,6 +683,7 @@ function installImageTexture(scene, key, sourceKey, options = {}) {
         return Boolean(texture);
     }
 
+    if (options.frameConfig) return Boolean(scene.textures.addSpriteSheet(key, image, options.frameConfig));
     return Boolean(scene.textures.addImage(key, image));
 }
 

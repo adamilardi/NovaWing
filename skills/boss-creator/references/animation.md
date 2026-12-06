@@ -29,4 +29,6 @@ Record the canonical source path, action/state table, selected animation method 
 
 ## NovaWing
 
+For an existing jaw, pod, or shutter tied to a volley, use the [worked Spine example for Open Space and Canopy Run](../../enemy-animation-integrator/references/spine-volley.md).
+
 Boss playback, the shared versioned manifest, and the Supernova windup check live in [the enemy animation integrator](../../enemy-animation-integrator/SKILL.md). An animation-only request changes parts and pose for the current encounter.

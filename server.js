@@ -25,7 +25,7 @@ let leaderboardWriteQueue = Promise.resolve();
 
 function isPublicRequest(requestPath) {
     return !requestPath.split('/').some(part => part.startsWith('.')) &&
-        /^\/(?:[\w.-]+\/)*[\w.-]+\.(html|css|m?js|json|png|jpe?g|webp|avif|svg|ogg|mp3|wav|m4a|woff2?)$/i.test(requestPath);
+        /^\/(?:[\w.-]+\/)*[\w.-]+\.(html|css|m?js|json|atlas|txt|png|jpe?g|webp|avif|svg|ogg|mp3|wav|m4a|woff2?)$/i.test(requestPath);
 }
 
 function sendJson(res, statusCode, payload) {

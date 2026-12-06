@@ -699,6 +699,7 @@
             worldHeight: Number.isFinite(def.worldHeight) ? def.worldHeight : GAME_HEIGHT,
             cameraFollowY: Boolean(def.cameraFollowY),
             startY: startY,
+            volleyRig: def.volleyRig || null,
             bossArenaY: Number.isFinite(def.bossArenaY) ? def.bossArenaY : startY,
             powerups: Array.isArray(def.powerups) ? def.powerups : [],
             // null / omitted => all wave patterns; [] => none; non-empty => filter only
@@ -796,9 +797,14 @@
     // -------------------------------------------------------------------------
     // Level 1 — open space (classic horizontal shmup)
     // -------------------------------------------------------------------------
+    const openingObstacles = {
+        obstacle: 'flightAsteroid', mine: 'flightMine', crystal: 'flightCrystal', debris: 'flightWreck'
+    };
     const LEVEL_1 = defineLevel({
         id: 1,
         name: 'OPEN SPACE',
+        art: { ...openingObstacles, background: 'openSpaceSky' },
+        volleyRig: 'open-space',
         music: { waves: 'levelOneFlight', boss: 'levelOneBoss' },
         bossMusicLeadMs: 5000,
         tier: 1,
@@ -903,6 +909,7 @@
     const LEVEL_2 = defineLevel({
         id: 2,
         name: 'THE CANYON',
+        art: { ...openingObstacles, background: 'canyonSky', backgroundDim: 0.83 },
         music: { waves: 'canyon', boss: 'canyonBoss' },
         tier: 2,
         // Opener exception (played 2026-11-07): the first wave waits out the
@@ -1046,6 +1053,7 @@
     const LEVEL_3 = defineLevel({
         id: 3,
         name: 'SINGULARITY RUN',
+        art: { ...openingObstacles, background: 'singularitySky' },
         music: { waves: 'gauntlet', boss: 'singularity' },
         tier: 3,
         // Fight-wide knobs (boss tempo, i-frames, boost) belong here so they
@@ -2013,6 +2021,7 @@
         bossHealth: Math.round(DEFAULT_BOSS_HEALTH * 1.2),
         introHint: 'SKIM THE TREETOPS',
         backgroundTheme: 'canopy',
+        volleyRig: 'canopy',
         art: { wall: 'wallJungle', boss: 'bossTropical', crystal: 'plantSeed',
             debris: 'plantSeed', obstacle: 'plantTree', mine: 'plantSeed' },
         difficulty: { waveIntervalMinMs: 1600, waveIntervalMaxMs: 2200 },

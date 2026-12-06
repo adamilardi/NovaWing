@@ -21,6 +21,9 @@ const config = {
         activePointers: 3,
         gamepad: true
     },
+    plugins: { scene: window.spine ? [
+        { key: 'spine.SpinePlugin', plugin: window.spine.SpinePlugin, mapping: 'spine' }
+    ] : [] },
     physics: {
         default: 'arcade',
         arcade: {
@@ -2139,6 +2142,11 @@ function update(time, delta) {
     for (const o of obstacles.children) {
         if (!o.active) continue;
         updateScrollVelocity(o);
+        if (o.lightFrames) {
+            // Offset each lens pulse / facet sweep using its existing tumble.
+            const frame = Math.floor(simTime / 95 + Math.abs(o.body.angularVelocity)) % o.lightFrames;
+            if (o.frame.name !== frame) o.setFrame(frame);
+        }
         if (isOffscreen(o, 60)) releaseSprite(o);
     }
 
@@ -3789,7 +3797,9 @@ function applyLevelArt(scene, levelId, segment = null) {
             .setDisplaySize(960, 720)
             .setAlpha((currentLevelArt.background ? 0.86 : 1) * currentLevelArt.backgroundDim);
     }
-    if (scene.distantPlanet && currentLevelArt.background) scene.distantPlanet.setVisible(false);
+    if (scene.distantPlanet && currentLevelArt.background) {
+        scene.distantPlanet.setVisible(currentLevelArt.background === 'openSpaceSky');
+    }
 }
 
 function getSegmentKind(segDef) {
@@ -4938,7 +4948,12 @@ function spawnObstacle(options = {}) {
 
     obstacle.setTexture(variant.key);
     const remapped = resolveObstacleTexture(variant.key);
-    if (remapped && obstacle.scene && obstacle.scene.textures.exists(remapped)) obstacle.setTexture(remapped);
+    obstacle.lightFrames = 0;
+    if (remapped && obstacle.scene && obstacle.scene.textures.exists(remapped)) {
+        const sheet = SPRITES[remapped]?.frameConfig;
+        obstacle.setTexture(remapped, sheet ? 0 : undefined);
+        if (sheet) obstacle.lightFrames = obstacle.texture.frameTotal - 1; // excludes __BASE
+    }
     activateSprite(obstacle, x, y);
     const scale = Number.isFinite(options.scale)
         ? options.scale
@@ -5574,8 +5589,28 @@ function paintCanyonColumn(scene, wall, width, height, crop, lips) {
     const context = canvas.getContext('2d');
     if (!context) return false;
     context.imageSmoothingEnabled = true;
-    paintCanyonRock(context, source, wall.x - width / 2, wall.y - height / 2, w, h);
-    if (lips && lips.profile) clipCanyonLip(context, w, h, lips.profile);
+    // New columns enter at the same screen X. Sample along the scrolling rock
+    // field so each section carries the mineral grain of its neighbor.
+    const travel = currentLevel === 2 ? -worldScrollSpeed() * levelProgressMs / 1000 : 0;
+    paintCanyonRock(context, source, wall.x - width / 2 + travel, wall.y - height / 2, w, h);
+    if (lips && lips.profile) {
+        const { side, insets } = lips.profile;
+        if (currentLevel === 2) {
+            context.beginPath();
+            insets.forEach((inset, i) => {
+                const x = w * i / (insets.length - 1);
+                const y = side === 'top' ? inset : h - inset;
+                if (i) context.lineTo(x, y);
+                else context.moveTo(x, y);
+            });
+            // Warm light catches upward-facing ledges. Ceiling overhangs
+            // retain the cool reflected light of the embedded crystals.
+            context.strokeStyle = side === 'top' ? 'rgba(245,197,145,0.44)' : 'rgba(144,194,216,0.32)';
+            context.lineWidth = side === 'top' ? 3.5 : 2;
+            context.stroke();
+        }
+        clipCanyonLip(context, w, h, lips.profile);
+    }
     if (!wall.canyonSliceId) wall.canyonSliceId = canyonSliceSerial++;
     const key = 'canyonSlice' + wall.canyonSliceId;
     if (scene.textures.exists(key)) scene.textures.remove(key);
@@ -6045,6 +6080,7 @@ function startBossFight(encounterKey) {
     boss.restScaleX = boss.scaleX;
     boss.restScaleY = boss.scaleY;
     if (customBossSpec) installExpansionBossParts.call(this, boss);
+    else if (!verticalBoss && levelDef.volleyRig) installVolleyRig(this, boss, levelDef.volleyRig);
     if (verticalBoss && hasBossVertical) {
         const vertBody = (SPRITES[bossVertKey] && SPRITES[bossVertKey].body) || SPRITES.bossVertical.body;
         applySpriteBody(boss, vertBody);
@@ -6146,6 +6182,8 @@ function updateBossFight(time, frameDelta) {
         fireBossVolley.call(this, time);
     }
 
+    if (boss.volleyRig) updateVolleyRig(boss, time);
+
     if (bossPhase >= 2 && time >= bossNextDroneAt && boss.x <= 700) {
         spawnBossDroneAdd.call(this, time);
     }
@@ -6153,6 +6191,44 @@ function updateBossFight(time, frameDelta) {
     if (bossPhase >= 3 && time >= bossNextLaserAt && boss.x <= 700) {
         fireBossLaserLane.call(this, time);
     }
+}
+
+function installVolleyRig(scene, target, skin) {
+    if (!scene.add.spine || !scene.cache.json.exists('boss-volley') ||
+        !scene.cache.text.exists(skin) || !scene.textures.exists(skin + '!' + skin + '.png')) return;
+
+    const rig = scene.add.spine(target.x, target.y, 'boss-volley', skin);
+    rig.setDepth(target.depth).setScale(target.scaleX, target.scaleY);
+    // Sample the authored track from the combat clock, including during entry and pause.
+    rig.setActive(false);
+    const animation = skin + '-volley';
+    target.volleyTrack = rig.animationState.setAnimation(0, animation, false);
+    const events = scene.cache.json.get('boss-volley').animations[animation].events;
+    target.volleyReleaseMs = events.find(event => event.name === 'release').time * 1000;
+    target.volleyRig = rig;
+    target.volleyFiredAt = -Infinity;
+    target.setVisible(false);
+    target.once('destroy', () => rig.destroy());
+    updateVolleyRig(target, playtestNow(scene));
+}
+
+function updateVolleyRig(target, time) {
+    const rig = target.volleyRig;
+    const releaseMs = target.volleyReleaseMs;
+    const elapsed = time - target.volleyFiredAt;
+    // First volley waits for the ship to cross x=700, even if its cooldown expired.
+    const entryMs = Math.max(0, target.x - 700) / Math.max(1, Math.abs(target.body.velocity.x)) * 1000;
+    const until = Math.max(entryMs, bossNextVolleyAt - time);
+    target.volleyTrack.trackTime = (elapsed < target.volleyTrack.animation.duration * 1000 - releaseMs
+        ? releaseMs + elapsed : Math.max(0, releaseMs - until)) / 1000;
+    rig.setPosition(target.x, target.y).setScale(target.scaleX, target.scaleY);
+    rig.setTint(target.tintTopLeft);
+    // The Spine renderer multiplies its slot colors. Phaser draws the brief
+    // solid-color impact flash on the original body using its FILL shader.
+    const flash = target.tintMode === Phaser.TintModes.FILL;
+    target.setVisible(flash);
+    rig.setVisible(!flash);
+    rig.updatePose(0);
 }
 
 function installExpansionBossParts(target) {
@@ -6632,6 +6708,7 @@ function fireBossVolley(time) {
     const shotScale = difficultyNumber('bossShotSpeedScale', 1);
     const missileSpeed = (BOSS_PHASE_MISSILE_SPEED[bossPhase] || BOSS_MISSILE_SPEED) * shotScale;
     bossNextVolleyAt = time + Phaser.Math.Between(volleyDelay.min, volleyDelay.max);
+    if (boss.volleyRig) boss.volleyFiredAt = time;
 
     if (boss.verticalMode) {
         // Fire downward (positive Y); aim on player X.
@@ -8039,12 +8116,33 @@ function drawBlackHoleVisuals(scene, time) {
     if (blackHoleGfx) {
         blackHoleGfx.clear();
         const coreR = blackHoleActive ? 36 : 14;
-        blackHoleGfx.fillStyle(0x000000, 0.92);
-        blackHoleGfx.fillCircle(anchor.x, anchor.y, coreR);
         if (fxQualityTier !== 'low') {
+            if (currentLevel === 3) {
+                // Short streams curl into the core. The full concentric ring
+                // stays reserved for the boss's damaging shockwave.
+                for (let i = 0; i < 7; i++) {
+                    const phase = (t * 0.00028 + i / 7) % 1;
+                    const angle = i * 2.4 + phase * 2.8;
+                    blackHoleGfx.lineStyle(1.5, i % 2 ? 0xe4a686 : 0x9499e8,
+                        0.29 * Math.sin(Math.PI * phase));
+                    blackHoleGfx.beginPath();
+                    for (let j = 0; j <= 6; j++) {
+                        const a = angle + j * 0.07;
+                        const r = coreR * (2.6 - phase * 1.48 - j * 0.046);
+                        const dx = Math.cos(a) * r;
+                        const x = anchor.x + dx;
+                        const y = anchor.y + Math.sin(a) * r * 0.56 - dx * 0.19;
+                        if (j) blackHoleGfx.lineTo(x, y);
+                        else blackHoleGfx.moveTo(x, y);
+                    }
+                    blackHoleGfx.strokePath();
+                }
+            }
             blackHoleGfx.fillStyle(0x120818, 0.35);
             blackHoleGfx.fillCircle(anchor.x, anchor.y, coreR + 18);
         }
+        blackHoleGfx.fillStyle(0x000000, 0.92);
+        blackHoleGfx.fillCircle(anchor.x, anchor.y, coreR);
     }
 
     // EHT-style photon ring sprite (Imagine asset).
@@ -12382,6 +12480,36 @@ function createAtmosphereTextures(scene, theme = 'space') {
     }
 }
 
+function createRingedPlanet(scene) {
+    if (scene.textures.exists('ringedPlanet')) return;
+    const texture = scene.textures.createCanvas('ringedPlanet', 504, 320);
+    const ctx = texture.context;
+    // Draw opposite halves of the same tilted dust bands around the planet.
+    function paintBands(start, end) {
+        ctx.save();
+        ctx.translate(252, 160);
+        ctx.rotate(-0.28);
+        ctx.scale(1, 0.24);
+        const bands = [
+            [171, 17, 'rgba(94,134,157,.32)'], [186, 9, 'rgba(157,171,174,.54)'],
+            [195, 5, 'rgba(192,192,178,.65)'], [202, 3, 'rgba(124,159,172,.5)'],
+            [213, 12, 'rgba(155,170,177,.36)'], [225, 3, 'rgba(177,191,198,.42)']
+        ];
+        for (const [radius, width, color] of bands) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, start, end);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+    paintBands(Math.PI, 2 * Math.PI);
+    ctx.drawImage(scene.textures.get('distantPlanet').getSourceImage(), 92, 0);
+    paintBands(0, Math.PI);
+    texture.refresh();
+}
+
 function createBackgroundLayers(scene) {
     const theme = getBackgroundTheme(currentLevel);
     createAtmosphereTextures(scene, theme);
@@ -12420,7 +12548,13 @@ function applyBackgroundTheme(scene, levelId) {
     if (nebulaGraphics) nebulaGraphics.setTexture(currentLevelArt.background || ('deepSpace-' + theme))
         .setDisplaySize(960, 720)
         .setAlpha((currentLevelArt.background ? 0.86 : 1) * (currentLevelArt.backgroundDim || 1));
-    if (scene.distantPlanet) scene.distantPlanet.setVisible(!currentLevelArt.background && theme === 'space');
+    if (scene.distantPlanet) {
+        const ringed = currentLevelArt.background === 'openSpaceSky';
+        if (ringed) createRingedPlanet(scene);
+        scene.distantPlanet.setTexture(ringed ? 'ringedPlanet' : 'distantPlanet')
+            .setDisplaySize(ringed ? 433 : 275, 275)
+            .setVisible(ringed || (!currentLevelArt.background && theme === 'space'));
+    }
     const colors = theme === 'canyon'
         ? [0x877568, 0xbca083, 0xffdfb0, 0xffedcf]
         : (theme === 'canopy'
@@ -12428,7 +12562,8 @@ function applyBackgroundTheme(scene, levelId) {
             : (theme === 'singularity'
                 ? [0x776299, 0xaf90d8, 0xf0d6ff, 0xb9dfff]
                 : [0x6a7aa0, 0xa8b8d8, 0xffffff, 0xc8f0ff]));
-    const alphas = theme === 'canopy' ? [0, 0, 0, 0] : [0.35, 0.55, 0.85, 0.95];
+    const alphas = theme === 'canopy' ? [0, 0, 0, 0]
+        : (levelId === 2 ? [0.16, 0.28, 0.45, 0.53] : [0.35, 0.55, 0.85, 0.95]);
     if (starLayers) starLayers.forEach((layer, index) => {
         layer.color = colors[index];
         layer.alpha = alphas[index];
@@ -12492,13 +12627,18 @@ function drawBackgroundLayers(scene, frameDelta, time) {
 
     // Move cached images rather than rebuilding cloud geometry every frame.
     if (nebulaGraphics) {
-        const drift = time * 0.000025;
-        nebulaGraphics.setPosition(400 + Math.sin(drift) * (currentLevel >= 4 ? 65 : 22),
-            300 + Math.cos(drift * 0.7) * (currentLevel >= 4 ? 45 : 16));
+        const openingStage = currentLevel <= 3;
+        const drift = time * (openingStage ? 0.00012 : 0.000025);
+        // The far cliffs rise and fall slightly as the camera follows the pilot.
+        const canyonParallax = currentLevel === 2 ? (450 - scene.cameras.main.scrollY) * 0.064 : 0;
+        nebulaGraphics.setPosition(400 + Math.sin(drift) * (openingStage ? 33 : 65),
+            300 + Math.cos(drift * 0.7) * (openingStage ? 16 : 45) + canyonParallax);
+        nebulaGraphics.setRotation(currentLevel === 3 ? Math.sin(drift * 0.6) * 0.028 : 0);
     }
     if (scene.distantPlanet) {
-        scene.distantPlanet.setPosition(625 + Math.sin(time * 0.000018) * 12,
-            180 + Math.cos(time * 0.000014) * 8);
+        const ringed = currentLevel === 1;
+        scene.distantPlanet.setPosition(625 + Math.sin(time * (ringed ? -0.000095 : 0.000018)) * 12,
+            180 + Math.cos(time * (ringed ? 0.000074 : 0.000014)) * 8);
         scene.distantPlanet.setAlpha(isVerticalScroll() ? 0.35 : 0.8);
     }
 
@@ -12511,6 +12651,12 @@ function drawBackgroundLayers(scene, frameDelta, time) {
                 // Fly "up" → stars stream downward.
                 star.y += speed * (1 + (i % 3) * 0.08);
                 if (star.y > 610) star.y = -10;
+                if (currentLevel === 3) {
+                    // Bend the streaming dust gently across the violet shear.
+                    star.x += speed * 0.18 * Math.sin(star.y * 0.009 + layerIndex * 0.5);
+                    if (star.x < -10) star.x += 820;
+                    if (star.x > 810) star.x -= 820;
+                }
             } else {
                 star.x -= speed * (1 + (i % 3) * 0.08);
                 if (star.x < -10) star.x = 810;
@@ -12518,6 +12664,12 @@ function drawBackgroundLayers(scene, frameDelta, time) {
             const twinkle = 0.78 + Math.sin(time * 0.0015 + star.twinkle * 12 + layerIndex) * 0.22;
             layer.gfx.fillStyle(layer.color, layer.alpha * twinkle);
             const size = layer.size * (layerIndex === 3 && (i % 5 === 0) ? 1.4 : 1);
+            if (currentLevel === 2) {
+                // Windblown dust glides past the cliffs at four different depths.
+                const y = star.y + Math.sin(time * 0.0008 + star.twinkle * 12) * (2 + layerIndex);
+                layer.gfx.fillEllipse(star.x, y, size * 1.7, size * 0.8);
+                return;
+            }
             layer.gfx.fillCircle(star.x, star.y, size * 0.5);
             if (layerIndex === 3) {
                 for (let ring = 3; ring >= 1; ring--) {

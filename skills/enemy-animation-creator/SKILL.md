@@ -22,6 +22,8 @@ Establish camera, facing direction, gameplay display size, root pivot, body boun
 
 When generating raster poses or parts, use the available image-generation skill/tool and provide the original canonical image as an actual reference in every batch. Prior frames can be additional references but must not replace the canonical baseline. Preserve proportions, palette, lighting, part count, markings, asymmetry, camera, and facing. Record prompts, reference paths, and available generation settings. If generation is unavailable, report the missing assets rather than claiming a finished animation.
 
+For a hinged boss attack in NovaWing, follow the [Spine volley example](../enemy-animation-integrator/references/spine-volley.md). It shows how to extract and register a jaw or launcher pod, prepare the surface exposed at maximum travel, and author a release marker for the combat code.
+
 ## Align and preview
 
 Keep a stable logical canvas, display scale, and root pivot across frames. Do not independently center each pose by its visible bounding box. If trimming frames, retain offsets back to the logical canvas. Leave padding for moving appendages and effects. Specify coordinates in pixels with a top-left origin, or explicitly identify another coordinate space.

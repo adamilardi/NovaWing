@@ -1,0 +1,309 @@
+{
+  "skeleton": {
+    "spine": "4.3.13",
+    "x": -210,
+    "y": -110,
+    "width": 420,
+    "height": 220,
+    "fps": 60
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "jaw",
+      "parent": "root",
+      "x": -92,
+      "y": -24
+    },
+    {
+      "name": "upper-pod",
+      "parent": "root",
+      "x": 72,
+      "y": 47
+    },
+    {
+      "name": "lower-pod",
+      "parent": "root",
+      "x": 71,
+      "y": -25
+    }
+  ],
+  "slots": [
+    {
+      "name": "hull",
+      "bone": "root",
+      "attachment": "hull"
+    },
+    {
+      "name": "jaw",
+      "bone": "jaw",
+      "attachment": "jaw"
+    },
+    {
+      "name": "upper-pod",
+      "bone": "upper-pod",
+      "attachment": "upper-pod"
+    },
+    {
+      "name": "lower-pod",
+      "bone": "lower-pod",
+      "attachment": "lower-pod"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "hull": {
+          "hull": {
+            "x": 0,
+            "y": 0,
+            "width": 420,
+            "height": 220
+          }
+        },
+        "jaw": {
+          "jaw": {
+            "x": -40.5,
+            "y": -28,
+            "width": 139,
+            "height": 90
+          }
+        },
+        "upper-pod": {
+          "upper-pod": {
+            "x": -14.5,
+            "y": 12,
+            "width": 103,
+            "height": 70
+          }
+        },
+        "lower-pod": {
+          "lower-pod": {
+            "x": -16.5,
+            "y": -4,
+            "width": 111,
+            "height": 78
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "canopy-volley": {
+      "bones": {
+        "jaw": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": -2
+            },
+            {
+              "time": 0.09,
+              "value": 1
+            },
+            {
+              "time": 0.24,
+              "value": 12
+            },
+            {
+              "time": 0.34,
+              "value": 14
+            },
+            {
+              "time": 0.42,
+              "value": 14
+            },
+            {
+              "time": 0.46,
+              "value": 18
+            },
+            {
+              "time": 0.55,
+              "value": 7
+            },
+            {
+              "time": 0.68,
+              "value": -3
+            },
+            {
+              "time": 0.78,
+              "value": -2
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "time": 0.42,
+          "name": "release"
+        }
+      ]
+    },
+    "open-space-volley": {
+      "bones": {
+        "jaw": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.18,
+              "value": -3
+            },
+            {
+              "time": 0.34,
+              "value": 6
+            },
+            {
+              "time": 0.42,
+              "value": 6
+            },
+            {
+              "time": 0.47,
+              "value": 10
+            },
+            {
+              "time": 0.59,
+              "value": 1
+            },
+            {
+              "time": 0.78,
+              "value": 0
+            }
+          ]
+        },
+        "upper-pod": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.15,
+              "value": -2
+            },
+            {
+              "time": 0.32,
+              "value": -8
+            },
+            {
+              "time": 0.42,
+              "value": -8
+            },
+            {
+              "time": 0.47,
+              "value": 3
+            },
+            {
+              "time": 0.65,
+              "value": -1
+            },
+            {
+              "time": 0.78,
+              "value": 0
+            }
+          ],
+          "translate": [
+            {
+              "time": 0
+            },
+            {
+              "time": 0.33,
+              "x": -5,
+              "y": 5
+            },
+            {
+              "time": 0.42,
+              "x": -5,
+              "y": 5
+            },
+            {
+              "time": 0.47,
+              "x": 8,
+              "y": 1
+            },
+            {
+              "time": 0.65,
+              "x": -1
+            },
+            {
+              "time": 0.78
+            }
+          ]
+        },
+        "lower-pod": {
+          "rotate": [
+            {
+              "time": 0,
+              "value": 0
+            },
+            {
+              "time": 0.16,
+              "value": 0
+            },
+            {
+              "time": 0.35,
+              "value": 8
+            },
+            {
+              "time": 0.42,
+              "value": 8
+            },
+            {
+              "time": 0.49,
+              "value": -3
+            },
+            {
+              "time": 0.68,
+              "value": 1
+            },
+            {
+              "time": 0.78,
+              "value": 0
+            }
+          ],
+          "translate": [
+            {
+              "time": 0
+            },
+            {
+              "time": 0.35,
+              "x": -5,
+              "y": -5
+            },
+            {
+              "time": 0.42,
+              "x": -5,
+              "y": -5
+            },
+            {
+              "time": 0.49,
+              "x": 8,
+              "y": -1
+            },
+            {
+              "time": 0.68,
+              "x": -1
+            },
+            {
+              "time": 0.78
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "time": 0.42,
+          "name": "release"
+        }
+      ]
+    }
+  },
+  "events": {
+    "release": {}
+  }
+}
