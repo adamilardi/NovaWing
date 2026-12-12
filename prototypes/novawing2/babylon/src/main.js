@@ -1495,7 +1495,7 @@ function buildTrenchWorld() {
     const sside = Math.random() < .5 ? -1 : 1;
     sign.position = vec(sside * 9.3, rand(-2, 3.5), rand(-4, 4));
     sign.rotation.y = sside > 0 ? -Math.PI / 2 : Math.PI / 2;
-    sign.scaling.x = sside > 0 ? -1 : 1;
+    sign.scaling.x = -1;
     sign.material = signMats[Math.floor(Math.random() * signMats.length)];
     const skybridge = new TransformNode('skybridge', scene);
     skybridge.parent = g;
@@ -1544,7 +1544,7 @@ function randomizeTrenchSegment(seg, cycle) {
   const sside = Math.random() < .5 ? -1 : 1;
   seg.sign.position.set(sside * 9.3, rand(-2, 3.5), rand(-4, 4));
   seg.sign.rotation.y = sside > 0 ? -Math.PI / 2 : Math.PI / 2;
-  seg.sign.scaling.x = sside > 0 ? -1 : 1;
+  seg.sign.scaling.x = -1;
   seg.sign.material = fwdWorldTrench.signMats[Math.floor(Math.random() * fwdWorldTrench.signMats.length)];
   seg.skybridge.setEnabled(((cycle + seg.idx) % 5) === 2);
 }
@@ -1605,6 +1605,9 @@ function buildCruiser(paint = null) {
   nose.scaling.setAll(1, 1, 1);
   box(root, 'cruiserBridge', [1.1, .7, 1.2], [0, .95, 1.4], fwdMats.dark);
   sphere(root, 'cruiserEye', .3, [0, 1.05, .85], mats.red, 10);
+  box(root, 'cruiserSensorBar', [1.3, .16, .1], [0, .28, -3.62], mats.red);
+  sphere(root, 'cruiserLightL', .17, [-.55, -.25, -3.62], mats.flashCyan, 8);
+  sphere(root, 'cruiserLightR', .17, [.55, -.25, -3.62], mats.flashCyan, 8);
   for (const side of [-1, 1]) {
     cylinder(root, 'cruiserPod', 2.6, .42, .42, [side * 1.35, -.1, .9], fwdMats.dark, 0, 10).rotation.setAll(Math.PI / 2, 0, 0);
     sphere(root, 'cruiserGlow', .3, [side * 1.35, -.1, 2.25], paint ? mats.flashRed : mats.flashCyan, 8);
@@ -1659,12 +1662,12 @@ function loadForwardLevel(autoStart) {
   if (fwdWorldTrench && fwdKind() !== 'trench') fwdWorldTrench.group.setEnabled(false);
   if (!fwdBeam) {
     fwdBeam = new TransformNode('ionBeam', scene);
-    const core = MeshBuilder.CreateCylinder('beamCore', { height: 72, diameter: .13, tessellation: 8 }, scene);
+    const core = MeshBuilder.CreateCylinder('beamCore', { height: 72, diameter: .18, tessellation: 8 }, scene);
     core.parent = fwdBeam; core.rotation.x = Math.PI / 2; core.position = vec(0, 0, 36);
     core.material = mats.flashCyan; core.isPickable = false;
     const haloMat = material('beamHalo', '#ff2e88', '#ff2e88', .3);
     haloMat.disableLighting = true; haloMat.backFaceCulling = false;
-    const halo = MeshBuilder.CreateCylinder('beamHalo', { height: 72, diameter: .34, tessellation: 8 }, scene);
+    const halo = MeshBuilder.CreateCylinder('beamHalo', { height: 72, diameter: .5, tessellation: 8 }, scene);
     halo.parent = fwdBeam; halo.rotation.x = Math.PI / 2; halo.position = vec(0, 0, 36);
     halo.material = haloMat; halo.isPickable = false;
     fwdBeam.setEnabled(false);
@@ -1970,9 +1973,9 @@ function startTrenchBoss() {
   const juggerShieldMat = new StandardMaterial('juggerShieldMat', scene);
   juggerShieldMat.wireframe = true;
   juggerShieldMat.disableLighting = true;
-  juggerShieldMat.emissiveColor = Color3.FromHexString('#39dfff').scale(1.2);
+  juggerShieldMat.emissiveColor = Color3.FromHexString('#39dfff').scale(.7);
   juggerShieldMat.diffuseColor = Color3.Black();
-  juggerShieldMat.alpha = .32;
+  juggerShieldMat.alpha = .22;
   const shieldMesh = sphere(mesh, 'juggerShield', 20.5, [0, 0, 0], juggerShieldMat, 14);
   shieldMesh.scaling.set(1, 1, .5);
   const turrets = [];
