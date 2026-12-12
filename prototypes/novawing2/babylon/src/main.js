@@ -1300,15 +1300,15 @@ function startTransition() {
 // piercing lance on hold-release, and Fired lock-on homing missiles.
 const FWD_BOSS_DIST = 2050; // run-kind boss gate; trench kind uses its def via fwdBossDist()
 const FWD_TYPES = {
-  weaver: { model: 'dart', scale: .85, hp: 6, score: 150, r: .6, own: 5 },
-  kamikaze: { model: 'swarm', scale: .8, hp: 3, score: 120, r: .55, own: 9 },
-  gunship: { model: 'splitter', scale: 1.3, hp: 26, score: 450, r: 1.1, own: -6 },
-  turret: { model: 'turret', scale: 1, hp: 12, score: 250, r: .75, own: 0 },
-  mine: { model: 'mine', scale: .95, hp: 4, score: 90, r: .55, own: 0 },
-  hexwing: { model: 'hexwing', scale: 1, hp: 5, score: 180, r: .75, own: 4 },
-  ripper: { model: 'ripper', scale: 1, hp: 3, score: 140, r: .5, own: 13 },
-  cruiser: { model: 'cruiser', scale: 1, hp: 34, score: 600, r: 1.5, own: -8 },
-  roofturret: { model: 'roofturret', scale: 1, hp: 12, score: 250, r: .75, own: 0 },
+  weaver: { model: 'dart', scale: .85, hp: 6, score: 150, r: .75, own: 5 },
+  kamikaze: { model: 'swarm', scale: .8, hp: 3, score: 120, r: .7, own: 9 },
+  gunship: { model: 'splitter', scale: 1.3, hp: 22, score: 450, r: 1.35, own: -6 },
+  turret: { model: 'turret', scale: 1, hp: 12, score: 250, r: .95, own: 0 },
+  mine: { model: 'mine', scale: .95, hp: 4, score: 90, r: .7, own: 0 },
+  hexwing: { model: 'hexwing', scale: 1, hp: 5, score: 180, r: 1.15, own: 4 },
+  ripper: { model: 'ripper', scale: 1, hp: 3, score: 140, r: .75, own: 13 },
+  cruiser: { model: 'cruiser', scale: 1, hp: 28, score: 600, r: 1.85, own: -8 },
+  roofturret: { model: 'roofturret', scale: 1, hp: 12, score: 250, r: .95, own: 0 },
 };
 let fwdMats = null;
 function groundTexture() {
@@ -1786,7 +1786,7 @@ function spawnRival(name, kind, hp, score) {
   const e = {
     mesh, type: 'rival', rivalKind: kind, isRival: true, rivalName: name,
     x, y: 1.2, z: 118, baseX: x, baseY: 1.2,
-    hp, maxHp: hp, r: kind === 'cruiser' ? 1.6 : .85, score, own: 2,
+    hp, maxHp: hp, r: kind === 'cruiser' ? 1.9 : 1.15, score, own: 2,
     t: 0, phase: rand(0, Math.PI * 2), shotCd: 2.2, burst: 0, burstT: 0, hitT: 0,
     head: null, scaleBase: scale, vxSide: Math.random() < .5 ? -5 : 5, vySide: 0,
     disabledT: 0, passed: false, state: 'strafe', stateT: 0, aimT: 0, tauntCd: 4, escorted: false,
@@ -2080,8 +2080,14 @@ function dmgBossTurret(t, dmg, hx, hy, hz) {
   }
 }
 function fwdAimPoint() {
+  // Converge on the camera's center ray (where the reticle sits), 58m out,
+  // so bolts cross the reticle instead of drifting off it when the ship
+  // is off-center. Mirrors the chase-camera target math in the player update.
   const p = fwdRoot.position;
-  return { x: p.x * .82, y: p.y * .82 + .5, z: 46 };
+  const tx = p.x * .88, ty = p.y * .88 + .55, tz = 24;
+  const dx = tx - fwd.camPos.x, dy = ty - fwd.camPos.y, dz = tz - fwd.camPos.z;
+  const d = Math.hypot(dx, dy, dz) || 1;
+  return { x: fwd.camPos.x + dx / d * 58, y: fwd.camPos.y + dy / d * 58, z: fwd.camPos.z + dz / d * 58 };
 }
 function fwdShootBlaster(s) {
   const p = fwdRoot.position;
@@ -2223,7 +2229,7 @@ function fwdBeamTick(s) {
     const t = (e.x - nx) * ux + (ey - ny) * uy + (e.z - nz) * uz;
     if (t < 2 || t > 78) continue;
     const cx = nx + ux * t, cy = ny + uy * t;
-    if (Math.hypot(e.x - cx, ey - cy) < e.r + .5 && t < bestT) {
+    if (Math.hypot(e.x - cx, ey - cy) < e.r + .7 && t < bestT) {
       bestT = t; best = e; bh = { x: cx, y: cy, z: nz + uz * t };
     }
   }
@@ -2805,7 +2811,7 @@ function updateFwdBolts(s) {
         const f = (e.z - pz) / Math.max(.0001, b.z - pz);
         const hx = b.x - b.vx * s * (1 - f), hy = b.y - b.vy * s * (1 - f);
         const ey = (e.type === 'turret' || e.type === 'roofturret') ? e.y + 1.4 : e.y;
-        const rr = b.pierce ? e.r + .35 : e.r + .2;
+        const rr = b.pierce ? e.r + .6 : e.r + .45;
         if (Math.hypot(hx - e.x, hy - ey) < rr) {
           if (b.pierce) b.hitSet.add(e);
           dmgFwdEnemy(e, b.dmg, hx, hy, e.z);
