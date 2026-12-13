@@ -72,6 +72,12 @@ An agent has no hands and no gamepad. Playwright keyboard input is the hands: ar
 
 Desktop is the cabinet. Also check a phone-width view when the change touches the HUD, touch controls, or the playfield crop.
 
+## NovaWing 2 (Babylon prototype)
+
+Five levels: L1–L3 side/flip flight, L4 Forward Run and L5 Neon Trench forward flight. Build first (`npm run build` in `prototypes/novawing2/babylon`), serve with `node prototypes/novawing2/serve.mjs` (port 4177 unless `NW2_PORT` says otherwise), and open `babylon/dist/?level=N`. Side levels accept `testWaves=<seconds>` to reach the boss quickly; that shortens the intro boss timeout too, so never judge opener fairness from a `testWaves` run.
+
+Judge forward levels on: ship framing (the camera must keep the ship in frame through dives and at the lane rails), downrange threat glow (red markers read from spawn and fade as targets arrive; a threat you cannot see until it is close is a graphics finding), damage-color separation (cyan is player fire, red is enemy danger, violet is decoration), and banner placement (forward notices sit high so they never cover the lane). The ship must never vanish: invulnerability pulses hull scale, it does not blink the ship off; a missing ship in any frame is a finding even in a still. Captures at `?timescale=1` with real keyboard events are bot-flown evidence, never played notes.
+
 ## The report
 
 Open with one or two sentences, then the three scores.

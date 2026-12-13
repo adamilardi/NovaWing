@@ -35,11 +35,19 @@ CUDA just makes Text2MIDI takes faster (~3 min on an RTX 5070).
   Sibling tracks must differ in drum/bass feel (kick, hats, snare,
   bass patterns), never just BPM/key/riff — same template in a new
   key reads as one track, not a soundtrack.
+- `.venv-music/bin/python music/ddr_loop.py --campaign` — exports all
+  five campaign cues (canyon, canyonBoss, singularity, gauntlet,
+  finalBoss) to MIDI and regenerates the committed
+  `src/music-scores.js`. Never hand-edit that generated file; change
+  the generator (per-feel gains live in its export step: halftime 2.8,
+  rolling 2.2, breakbeat 2.6, default 3.5) and re-run. Regression:
+  `music/verify_loops.py` must pass with unchanged note counts.
 - `music/generate.py --prompt ... --out ...` — Text2MIDI wrapper.
 - `music/render_preview.py <file.mid>` — MIDI to WAV sketch for
   listening. Judge composition, not sound design.
 - Upstream model code lives in `music/upstream/` (gitignored clone).
-  Commit wrappers, styles, and approved MIDIs only.
+  Commit wrappers, styles, approved MIDIs, and the regenerated
+  `src/music-scores.js`.
 
 ## Loop contract (verify every track)
 
@@ -51,6 +59,10 @@ CUDA just makes Text2MIDI takes faster (~3 min on an RTX 5070).
   loop restarts musically.
 - Regression: re-rendering an approved style must reproduce its note
   count exactly.
+- Headroom: `npm run verify:audio` renders every score offline; peaks
+  must stay under 0.95 with healthy RMS and zero non-finite samples.
+  Tune per-feel gains in the generator and the master limiter in
+  `audio.js` together — dense boss cues peak far above their RMS.
 
 ## Workflow
 

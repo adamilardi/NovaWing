@@ -43,7 +43,7 @@ Check that enemy entry positions, travel direction, bullet paths, terrain, and p
 
 ## Build terrain into the encounters
 
-When a new NovaWing level needs terrain, author walls, planet surfaces, wreckage, and other obstacles as gameplay geometry, using the themed environment assets. Leave levels 1–3 and existing levels 4–7 unchanged unless the request is to revise them. See the NovaWing reference for `terrainEvents`; inspect the current runtime rather than assuming that generic art roles automatically spawn geometry.
+When a new NovaWing level needs terrain, author walls, planet surfaces, wreckage, and other obstacles as gameplay geometry, using the themed environment assets. Leave shipped levels unchanged unless the request is to revise them. See the NovaWing reference for `terrainEvents`; inspect the current runtime rather than assuming that generic art roles automatically spawn geometry.
 
 Give each level a distinct spatial idea: foundry bulkheads and reactors; an icy rift with rock outcrops; cathedral arches and broken masonry; a planet surface with derelict hulls. Design a flight route and its combat pressure before choosing obstacle placements. Geometry should displace the player into readable danger: an offset gate exposes them to a firing lane, a bend breaks cover, or a wreck forces a crossing between threats. A perpetually safe central lane with occasional side blocks does not meet this goal. Read [references/geometry.md](references/geometry.md) when designing or revising obstacles, corridors, and space junk.
 

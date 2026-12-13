@@ -38,6 +38,11 @@ of inventing new tooling:
   (`DEVICE_MATRIX_OUT`); title/play/pause frames from
   `scripts/verify-mobile.mjs` land in `/tmp/space-chicken-mobile`
   (`MOBILE_SCREENSHOT_DIR`).
+- NovaWing 2 (Babylon prototype): build `prototypes/novawing2/babylon`, serve
+  with `prototypes/novawing2/serve.mjs`, open `babylon/dist/?level=N`
+  (`testWaves=<seconds>` reaches a side-level boss fast). Judge the forward
+  levels with the Babylon section in `skills/expert-playtester/SKILL.md`;
+  bot captures there are bot-flown evidence, never a play session.
 
 Judge the shots the way the axes demand: danger legible within ~2 seconds,
 no look-alike solids, no HUD text overlapping controls or the playfield, no

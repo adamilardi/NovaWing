@@ -50,6 +50,8 @@ npm run verify
 
 Cases: `boot`, `desktop-move`, `controller`, `pause`, `difficulty`, `continues`, then the heuristic bot plays **L1, L2, and L3**. Each level starts at `?bot=1&level=N` and runs until win, death, or the cap (`VERIFY_L1_MS` default 120s, `VERIFY_L2_MS` default 150s, `VERIFY_L3_MS` default 240s). If L3 never reaches the vertical gauntlet, the same case jumps to `topdown` and the bot plays that too (`VERIFY_L3_GAUNTLET_MS` default 45s).
 
+The default run is 9 cases. The harness has more — `polish`, `campaign-ranking`, `combat-polish`, `graphics-polish`, `flight-polish`, `pacing-routes`, `content`, `performance`, the `validation*` family, `laser`, `local-coop`, `coop-mode-picker`, `coop-level-scenarios`, `l2-canyon`, `l3-topdown`, `rl-policy` (full list in the `CASES` map in `scripts/verify-novawing.mjs`). Run one with `--case <ids>`. The NovaWing 2 Babylon prototype has its own proof: `node prototypes/novawing2/verify.mjs babylon` (CI's `play-smoke` job runs only this skill's `--doctor`).
+
 One mapped feature:
 
 ```bash
@@ -72,6 +74,8 @@ Manual / heuristic bot (campaign, needs a server on `NOVAWING_URL` or :4000):
 ```bash
 RECORD_VIDEO=0 DURATION_MS=90000 npm run bot
 ```
+
+The campaign now runs **L1→L4** (NEON REEF is campaign level 4; bonus starts at L5). Fresh proof (2026-12-13): 435s sim time, 3 bosses cleared and the L4 boss killed (`victoryPending: true`) when the trial ended, score 36090, `continuesUsed: 4`. Read `bossesCleared` and `maxLevel`, not `won` alone: a trial can end with `won: false` while `victoryPending` is true because the results advance that registers the campaign win has not run yet.
 
 Named playtest scenarios (heuristic by default, `EXPERT=policy` for the RL weights):
 
@@ -106,6 +110,11 @@ A case passes only with:
 `pageerror` is always a fail. Heuristic/RL death is not a fail. A level bot fails unless the ship moved, fired, or scored a kill during the run. The wave clock, enemies already on screen, and a segment written by `setSegment` do not count. L2 still has to show walls, and L3 still has to reach vertical combat (intro play plus the topdown fallback). `rl-policy` also fails when the weights file is missing, the policy tick throws, or it never writes an action.
 
 `npm run check` is not play proof.
+
+Known case status (2026-12-13, do not chase blindly):
+
+- `content` currently fails on atlas sprites: the game crops atlas cells to canvas textures, so `texture.getSourceImage()` never equals the authored source image the case asserts. This predates recent work (no texture code changed) and the case is not in the default gate or CI. Fix the case assertion or the atlas path deliberately, with the texture owner.
+- `polish` can flake once with a 30s `waitForFunction` timeout at its RETRY step (observed 2026-12-13; an isolated RETRY probe restarted in 2.5s and the rerun passed). Rerun the case once before treating a lone timeout as a regression.
 
 ## Cleanup
 

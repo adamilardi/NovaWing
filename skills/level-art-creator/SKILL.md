@@ -15,7 +15,7 @@ Use the actual camera and gameplay as constraints. A side-scrolling scene and a 
 
 ## Plan an environment that moves and shapes play
 
-For a new NovaWing expansion level, a background painting alone is incomplete environment coverage. Include solid wall or planet-surface modules, wreckage or other isolated obstacles, and a separate distant scenery layer. Match the existing environment: industrial foundry structures (4), frozen planet/rift rock (5), alien cathedral masonry (6), and devastated planet surface with ship wreckage (7). Leave shipped levels 4–7 unchanged unless the request is to revise their terrain.
+For a new NovaWing expansion level, a background painting alone is incomplete environment coverage. Include solid wall or planet-surface modules, wreckage or other isolated obstacles, and a separate distant scenery layer. Match the existing environment: neon reef bioluminescence (4), frozen planet/rift rock (5), alien cathedral masonry (6), devastated planet surface with ship wreckage (7), and industrial foundry structures (17). Leave shipped levels unchanged unless the request is to revise their terrain.
 
 Separate physics terrain from decorative scenery in the brief and manifest. Specify intended collision bounds, open edges, placement, and gameplay display size for each solid asset. Use dense, readable silhouettes; keep transparent margins outside the collision body. Avoid floating painted rocks that visually overlap an empty rectangular hitbox. Surface modules need a clear navigable edge and enough variants to avoid repetitive slabs.
 
