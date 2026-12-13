@@ -1,5 +1,5 @@
 /**
- * Neon Reef (Level 17) authoring contract: catalog entry, terrain geometry,
+ * Neon Reef (Level 4) authoring contract: catalog entry, terrain geometry,
  * new art on disk, new combat (enemies/waves/boss kind), and new weapons.
  *   node --test tests/neon-reef.test.mjs
  */
@@ -23,7 +23,7 @@ const Assets = require('../src/assets.js');
 const Flow = require('../src/level-flow.js');
 
 const GAME_SOURCE = fs.readFileSync('game.js', 'utf8');
-const REEF = Levels.getLevelDef(17);
+const REEF = Levels.getLevelDef(4);
 
 function pngDims(file) {
     const bytes = fs.readFileSync(file);
@@ -33,10 +33,12 @@ function pngDims(file) {
 }
 
 describe('neon reef level', () => {
-    it('ships as bonus level 17 with a terminated horizontal arc', () => {
+    it('ships as campaign level 4 with a terminated horizontal arc', () => {
         assert.equal(Levels.getTotalLevels(), 17);
         assert.equal(REEF.name, 'NEON REEF');
-        assert.equal(REEF.bonus, true);
+        assert.ok(!REEF.bonus);
+        assert.equal(Levels.getLevelDef(17).name, 'ORBITAL FOUNDRY');
+        assert.equal(Levels.getLevelDef(17).bonus, true);
         assert.equal(REEF.tier, 3);
         assert.deepEqual(REEF.segments.map(s => s.id),
             ['reefTeach', 'pylonWeave', 'quietLagoon', 'tideSurge', 'finalBoss']);
@@ -95,12 +97,18 @@ describe('neon reef level', () => {
                     const texture = Assets.sprites[block.texture];
                     assert.ok(texture, `unregistered terrain texture ${block.texture}`);
                     assert.ok(Assets.files().includes(texture.path) && fs.existsSync(texture.path));
+                    if (block.litEdge) {
+                        const [lo, hi] = event.openBands[0];
+                        const edge = block.litEdge === 'bottom' ? block.cross + block.breadth / 2 : block.cross - block.breadth / 2;
+                        assert.ok(Math.abs(edge - (block.litEdge === 'bottom' ? lo : hi)) < 0.01);
+                    }
                     for (const [lo, hi] of event.openBands) {
                         const edgeLo = block.cross - block.breadth / 2;
                         const edgeHi = block.cross + block.breadth / 2;
                         assert.ok(edgeHi <= lo + 0.01 || edgeLo >= hi - 0.01, 'openings stay non-solid');
                     }
                 }
+                assert.deepEqual(event.blocks.filter(block => block.litEdge).map(block => block.litEdge), ['bottom', 'top']);
                 const drop = segment.powerups.find(p => p.progressMs === event.progressMs);
                 assert.equal(drop.progressMs, event.progressMs);
                 assert.equal(drop.terrainSpeed, true);
@@ -119,7 +127,8 @@ describe('neon reef level', () => {
                 assert.ok(events.some(e => e.openBands.every(([lo, hi]) => span / 2 < lo || span / 2 > hi)),
                     'center camping must be blocked by at least one gate');
                 assert.ok(Math.max(...events.map(e => e.routeCenter)) - Math.min(...events.map(e => e.routeCenter)) > span * 0.18);
-                assert.ok(events.slice(1).some(e => e.escort), 'geometry combines with live pressure');
+                assert.equal(events.some(e => e.escort), phase > 0, 'only pressure segments add gate escorts');
+                if (phase === 0) assert.ok(events.every(e => e.openBands[0][1] - e.openBands[0][0] >= 250));
             } else {
                 assert.deepEqual(segment.powerups.filter(p => p.type !== 'weapon').map(p => p.type),
                     ['repair', 'shield']);
@@ -211,11 +220,16 @@ describe('neon reef combat', () => {
 
     it('gives the Neon Choir an exclusive tide-resonance attack', () => {
         assert.ok(Bosses.catalog.neonChoir);
+        assert.equal(REEF.bossEncounters.final.minPhaseMs, 4300);
         for (let phase = 1; phase <= 3; phase++) {
             const plan = Bosses.plan('neonChoir', 1, phase, 300);
             assert.equal(plan.kind, 'tideResonance');
             assert.ok(plan.lanes.length >= 1 && plan.lanes.every(y => y >= 90 && y <= 510));
             assert.ok(plan.motes.length >= 2);
+            if (phase === 3) {
+                assert.ok(plan.volleyDelayMs > Bosses.catalog.neonChoir.activeMs);
+                assert.ok(plan.volleyDelayMs + (plan.bursts - 1) * 240 < plan.motes[0].fuseMs);
+            }
             for (const mote of plan.motes) {
                 assert.ok(Number.isFinite(mote.x) && Number.isFinite(mote.y));
                 assert.ok(mote.r > 0 && mote.fuseMs > 0);

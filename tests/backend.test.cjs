@@ -83,7 +83,8 @@ test('Node completion handler applies shared scope rewards and locks accepted st
     async function start(scope) {
         const response = await request('/api/run', { method: 'POST', body: { scope, version: '1.2.0' } });
         assert.equal(response.status, 201);
-        const rules = require('../shared/run-rules.cjs').rulesForScope(scope);
+        const Rules = require('../shared/run-rules.cjs');
+        const rules = Rules.rulesForScope(scope, Rules.catalogForRun(scope, '1.2.0'));
         return { runId: response.json().runId, scope, version: '1.2.0',
             score: rules ? rules.bossScore : 5500, kills: rules ? rules.bossKills : 3, accuracy: 90 };
     }
@@ -96,6 +97,15 @@ test('Node completion handler applies shared scope rewards and locks accepted st
     assert.equal(completed.json().timeMs, 60000);
     const repeated = await request('/api/run', { method: 'PATCH', body: { ...campaign, score: 999999, kills: 99 } });
     assert.deepEqual(repeated.json(), completed.json());
+    assert.equal((await request('/api/leaderboard', { method: 'POST', body: { ...campaign, name: 'LegacyPilot' } })).status, 201);
+    const { GAME_VERSION } = require('../shared/version.cjs');
+    const current = await request('/api/run', { method: 'POST', body: { scope: 'campaign', version: GAME_VERSION } });
+    advance(60000);
+    const promoted = { ...campaign, runId: current.json().runId, version: GAME_VERSION };
+    assert.equal((await request('/api/run', { method: 'PATCH', body: promoted })).status, 400);
+    const rules = require('../shared/run-rules.cjs').rulesForScope('campaign');
+    assert.equal((await request('/api/run', { method: 'PATCH',
+        body: { ...promoted, score: rules.bossScore, kills: rules.bossKills } })).status, 200);
     const unknown = await start('level-99');
     advance(60000);
     assert.equal((await request('/api/run', { method: 'PATCH', body: unknown })).status, 400);

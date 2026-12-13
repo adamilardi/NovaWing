@@ -29,6 +29,16 @@ function makeLeaderboardScope(base, difficulty) {
     return validBase;
 }
 
+function catalogForRun(scope, version) {
+    const catalog = Levels.getEffectiveLevelDefs();
+    // A pilot who launched on 1.2 can still finish the three-stage campaign
+    // on that version's board after the four-stage release.
+    if (leaderboardScopeBase(scope) === 'campaign' && /^1\.2\.\d+$/.test(version)) {
+        return catalog.filter(level => level.id <= 3);
+    }
+    return catalog;
+}
+
 function rulesForScope(scope, catalog = Levels.getEffectiveLevelDefs()) {
     const base = leaderboardScopeBase(scope);
     const match = /^level-([1-9]\d*)$/.exec(base);
@@ -62,7 +72,7 @@ function runTokenTtlMs(scope, catalog) {
 
 function isPlausibleCompletedRun(entry, catalog) {
     if (!entry) return false;
-    const rules = rulesForScope(entry.scope, catalog);
+    const rules = rulesForScope(entry.scope, catalog || catalogForRun(entry.scope, entry.version));
     if (!rules || !Number.isFinite(entry.timeMs) || !Number.isInteger(entry.score) || !Number.isInteger(entry.kills)) return false;
     if (entry.timeMs < rules.minTimeMs || entry.timeMs > rules.maxTimeMs) return false;
     if (entry.kills < rules.bossKills || entry.kills > rules.maxKills || entry.score < rules.bossScore) return false;
@@ -72,6 +82,7 @@ function isPlausibleCompletedRun(entry, catalog) {
 }
 
 module.exports = {
+    catalogForRun,
     rulesForScope,
     isPlausibleTime,
     isPlausibleCompletedRun,

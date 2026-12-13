@@ -76,7 +76,7 @@ export const SCENARIOS = {
         segment: 'finalBoss',
         description: 'Jump to black-hole final boss'
     },
-    'l4-full': {level:4,durationMs:240000,description:'Full ORBITAL FOUNDRY'},
+    'l4-full': {level:4,durationMs:240000,description:'Full NEON REEF'},
     'l5-full': {level:5,durationMs:240000,description:'Full AURORA PASSAGE'},
     'l6-full': {level:6,durationMs:300000,description:'Full VOID CATHEDRAL'},
     'l7-full': {level:7,durationMs:240000,description:'Full ASHEN GRAVEYARD'},
@@ -89,7 +89,7 @@ export const SCENARIOS = {
     'l14-full': {level:14,durationMs:240000,description:'Full CINDERFALL KEEP'},
     'l15-full': {level:15,durationMs:240000,description:'Full HELIOS GATE'},
     'l16-full': {level:16,durationMs:240000,description:'Full CANOPY RUN'},
-    'l17-full': {level:17,durationMs:240000,description:'Full NEON REEF'},
+    'l17-full': {level:17,durationMs:240000,description:'Full ORBITAL FOUNDRY'},
     'l3-full': {
         level: 3,
         durationMs: 300000,

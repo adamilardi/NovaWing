@@ -68,20 +68,19 @@ test('player presets order combat pressure while preserving hard two-hit counts'
 });
 
 test('mode overlays scale segment wave timing instead of replacing gate breathers (C2)', () => {
-    const l4 = Levels.getEffectiveLevelDefs().find(level => level.id === 4);
-    assert.ok(l4, 'L4 exists');
-    const smelter = l4.segments.find(segment => segment.id === 'smelter');
+    const foundry = Levels.getLevelDef(17);
+    const smelter = foundry.segments.find(segment => segment.id === 'smelter');
     assert.ok(smelter, 'smelter segment exists');
     // The +800 ms gate breather is baked into the segment by the L4-11 pass.
     assert.ok(smelter.difficulty.waveIntervalMinMs >= 3500);
     const effectiveMin = mode => {
-        const bag = Levels.resolveSegmentBag(l4, smelter, mode);
+        const bag = Levels.resolveSegmentBag(foundry, smelter, mode);
         assert.equal(bag.waveIntervalMinMs, smelter.difficulty.waveIntervalMinMs,
             mode + ' preserves the authored breather');
         return bag.waveIntervalMinMs * (bag.waveIntervalScale == null ? 1 : bag.waveIntervalScale);
     };
-    assert.equal(Levels.resolveSegmentBag(l4, smelter, 'easy').waveIntervalScale, 1.25);
-    assert.equal(Levels.resolveSegmentBag(l4, smelter, 'hard').waveIntervalScale, 0.75);
+    assert.equal(Levels.resolveSegmentBag(foundry, smelter, 'easy').waveIntervalScale, 1.25);
+    assert.equal(Levels.resolveSegmentBag(foundry, smelter, 'hard').waveIntervalScale, 0.75);
     assert.ok(effectiveMin('easy') > effectiveMin('normal'), 'cadet breathes slowest');
     assert.ok(effectiveMin('normal') > effectiveMin('hard'), 'supernova presses hardest');
 });

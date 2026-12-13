@@ -26,8 +26,8 @@ const catalog = Object.freeze({
         phases: ['VENT BREACH', 'TWIN ERUPTION', 'CALDERA WRATH'], windupMs: 1150, activeMs: 650, recoveryMs: 2300 },
     heliosGatekeeper: { name: 'HELIOS GATEKEEPER', color: 0xffc14d, width: 245,
         phases: ['FIRST LANCE', 'TWIN SWEEPS', 'GATE BARRAGE'], windupMs: 1100, activeMs: 600, recoveryMs: 2200 },
-    neonChoir: { name: 'NEON CHOIR', color: 0x2ee6c8, width: 340,
-        phases: ['LOW TIDE', 'HARMONY', 'FULL RESONANCE'], windupMs: 1100, activeMs: 600, recoveryMs: 2200 }
+    neonChoir: { name: 'NEON CHOIR', color: 0xff686f, width: 340,
+        phases: ['LOW TIDE', 'HARMONY', 'FULL RESONANCE'], windupMs: 1250, activeMs: 550, recoveryMs: 2300 }
 });
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 function plan(id, cycle, phase, focus = 300, extra = null) {
@@ -145,7 +145,7 @@ function plan(id, cycle, phase, focus = 300, extra = null) {
                 x: slots[(cycle + i) % slots.length],
                 y: Math.round(clamp(focusY + (i % 2 ? 110 : -110), 100, 500)),
                 r: 42,
-                fuseMs: 1100 + i * 250
+                fuseMs: 1300 + i * 280
             });
         }
         if (phase >= 3) {
@@ -153,6 +153,7 @@ function plan(id, cycle, phase, focus = 300, extra = null) {
             attack.angles = [aim - 10, aim, aim + 10];
             attack.speed = 235;
             attack.bursts = 2;
+            attack.volleyDelayMs = catalog.neonChoir.activeMs + 120;
         }
         return attack;
     }

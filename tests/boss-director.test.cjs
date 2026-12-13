@@ -51,7 +51,7 @@ test('prism battery animation manifest matches the caster and stays off the leve
 });
 
 test('each expansion level binds its own production boss and behavior', () => {
-    const levels = Levels.getEffectiveLevelDefs().filter(level => level.id >= 4 && level.id <= 11);
+    const levels = Levels.getEffectiveLevelDefs().filter(level => level.id === 17 || (level.id >= 5 && level.id <= 11));
     const behaviors = levels.map(l => l.bossEncounters.final.behavior);
     assert.equal(new Set(behaviors).size, levels.length);
     const promoted = Levels.getEffectiveLevelDefs().filter(level => level.id >= 12 && level.id <= 15);
@@ -59,7 +59,7 @@ test('each expansion level binds its own production boss and behavior', () => {
     assert.deepEqual(promotedBehaviors, ['gardenEngine', 'obsidianHierophant', 'cinderfallTyrant', 'heliosGatekeeper']);
     assert.equal(new Set(promotedBehaviors).size, promoted.length);
     assert.equal(Levels.getLevelDef(16).bossEncounters, null);
-    const reef = Levels.getLevelDef(17);
+    const reef = Levels.getLevelDef(4);
     assert.equal(reef.bossEncounters.final.behavior, 'neonChoir');
     assert.ok(!promotedBehaviors.includes('neonChoir'));
     for (const level of levels.concat(promoted, [reef])) {

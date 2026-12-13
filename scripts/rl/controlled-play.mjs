@@ -6,7 +6,8 @@ export async function bootControlledGame(page, level) {
         window.__novawingDebug.getOpeningState().active, null, { timeout: 45000 });
     // Install the clock before navigation so Phaser never sees its performance
     // timestamp jump backwards. Pause only after the assets finish loading.
-    await page.clock.pauseAt(new Date(Date.now() + 100));
+    const pageTime = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(new Date(pageTime + 1000));
     await synchronizeControlledLoop(page);
     await page.evaluate(target => {
         __novawingDebug.startGame();

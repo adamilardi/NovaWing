@@ -1,4 +1,4 @@
-const { isPlausibleCompletedRun, isPlausibleTime, runTokenTtlMs, sanitizeLeaderboardScope } = require('./shared/run-rules.cjs');
+const { catalogForRun, isPlausibleCompletedRun, isPlausibleTime, runTokenTtlMs, sanitizeLeaderboardScope } = require('./shared/run-rules.cjs');
 const { sanitizeGameVersion } = require('./shared/version.cjs');
 const LevelVotes = require('./shared/level-votes.cjs');
 const { build, OUTPUT: PUBLIC_ROOT } = require('./scripts/build.cjs');
@@ -114,7 +114,7 @@ function normalizeEntry(entry) {
     const kills = Math.round(Number(entry.kills));
     const accuracy = Math.round(Number(entry.accuracy));
 
-    if (!isPlausibleTime(timeMs, scope)) return null;
+    if (!isPlausibleTime(timeMs, scope, catalogForRun(scope, version))) return null;
     if (!Number.isFinite(score) || score < 0 || score > 1000000) return null;
     if (!Number.isFinite(kills) || kills < 0 || kills > 10000) return null;
     if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) return null;
@@ -319,7 +319,7 @@ async function handleRunRequest(req, res) {
     const scope = sanitizeLeaderboardScope(payload.scope);
     const runId = crypto.randomUUID();
     const now = Date.now();
-    const expiresAt = now + runTokenTtlMs(scope);
+    const expiresAt = now + runTokenTtlMs(scope, catalogForRun(scope, version));
     activeRuns.set(runId, {
         version,
         scope,
@@ -426,7 +426,7 @@ function completeRunToken(payload) {
 
     const completedAt = now;
     const timeMs = completedAt - run.startedAt;
-    if (!isPlausibleTime(timeMs, run.scope)) {
+    if (!isPlausibleTime(timeMs, run.scope, catalogForRun(run.scope, run.version))) {
         return { ok: false, error: 'Implausible run completion time' };
     }
 
@@ -434,7 +434,7 @@ function completeRunToken(payload) {
     if (!stats) {
         return { ok: false, error: 'Invalid run stats' };
     }
-    if (!isPlausibleCompletedRun({ timeMs, scope: run.scope, ...stats })) {
+    if (!isPlausibleCompletedRun({ timeMs, scope: run.scope, version: run.version, ...stats })) {
         return { ok: false, error: 'Implausible run stats' };
     }
 
@@ -484,7 +484,7 @@ function pruneExpiredRuns() {
             activeRuns.delete(runId);
             return;
         }
-        if (run.completedAt && now > run.completedAt + runTokenTtlMs(run.scope)) {
+        if (run.completedAt && now > run.completedAt + runTokenTtlMs(run.scope, catalogForRun(run.scope, run.version))) {
             activeRuns.delete(runId);
         }
     });

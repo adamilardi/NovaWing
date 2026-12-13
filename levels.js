@@ -1323,8 +1323,8 @@
             difficulty: Object.assign({ firstWaveDelayMs: 1500,
                 waveIntervalMinMs: 2400, waveIntervalMaxMs: 3000 }, difficulty), next };
     }
-    const LEVEL_4 = defineLevel({
-        id: 4, name: 'ORBITAL FOUNDRY', tier: 3,
+    const ORBITAL_FOUNDRY = defineLevel({
+        id: 17, name: 'ORBITAL FOUNDRY', tier: 3,
         introHint: 'READ THE OFFSET GATES • CROSS BETWEEN VOLLEYS',
         art: { background: 'orbitalFoundry', wall: 'foundryWall', boss: 'foundryWarden' },
         music: { waves: 'canyon', boss: 'canyonBoss' },
@@ -1550,8 +1550,9 @@
         const vertical = segment.scrollMode === 'vertical';
         const span = vertical ? 800 : 600;
         const recovery = phase === 2;
+        const isFoundry = level === ORBITAL_FOUNDRY;
         const routes = {
-            4: [[0.60, 0.30, 0.70, 0.36, 0.64], [0.30, 0.70, 0.34, 0.66, 0.30],
+            [ORBITAL_FOUNDRY.id]: [[0.60, 0.30, 0.70, 0.36, 0.64], [0.30, 0.70, 0.34, 0.66, 0.30],
                 [0.50, 0.55], [0.70, 0.30, 0.64]],
             5: [[0.36, 0.70, 0.30, 0.66, 0.34], [0.70, 0.30, 0.66, 0.34, 0.64],
                 [0.52, 0.46], [0.30, 0.68, 0.32, 0.66]],
@@ -1571,9 +1572,9 @@
         const centers = routes[level.id][phase];
         const gap = recovery ? span * 0.60 : (vertical ? 272 : 224);
         const interval = recovery ? 4000 : 3600;
-        const material = { 4: 'salvageBulkhead', 5: 'riftStone', 6: 'voidMasonry', 7: 'salvageHull',
+        const material = { [ORBITAL_FOUNDRY.id]: 'salvageBulkhead', 5: 'riftStone', 6: 'voidMasonry', 7: 'salvageHull',
             8: 'salvageBulkhead', 9: 'abyssalWall', 10: 'stormWall', 11: 'duneWall' }[level.id];
-        const names = { 4: ['OFFSET BULKHEADS', 'FURNACE CROSSING', 'COOLING BAY', 'REACTOR GATES'],
+        const names = { [ORBITAL_FOUNDRY.id]: ['OFFSET BULKHEADS', 'FURNACE CROSSING', 'COOLING BAY', 'REACTOR GATES'],
             5: ['ICE SHELVES', 'RIFT SLALOM', 'STORM SHELTER', 'CRYSTAL CROWN'],
             6: ['BROKEN ARCHES', 'ASCENDING BUTTRESSES', 'SANCTUARY', 'CHOIR GATES'],
             7: ['WRECK APPROACH', 'SPLIT HULLS', 'SALVAGE SHELTER', 'BATTERY TRENCH'],
@@ -1592,13 +1593,13 @@
                 const breadth = (hi - lo) / count;
                 for (let tile = 0; tile < count; tile++) {
                     const cap = hi === open[0] ? tile === count - 1 : tile === 0;
-                    const along = recovery ? 0 : (level.id === 4 || level.id === 8) ? (lo === 0 ? 0 : 65)
+                    const along = recovery ? 0 : (isFoundry || level.id === 8) ? (lo === 0 ? 0 : 65)
                         : level.id === 5 ? ((tile + index) % 3 - 1) * 30
                         : level.id === 6 ? (cap ? -35 : 35) : (lo === 0 ? 45 : -25);
                     blocks.push({ cross: lo + (tile + 0.5) * breadth, breadth,
                         length: cap && !recovery ? length - 25 : length,
                         along, texture: cap && phase > 0
-                            ? (level.id === 4 ? 'salvageEngine' : level.id === 9 ? 'abyssalShard'
+                            ? (isFoundry ? 'salvageEngine' : level.id === 9 ? 'abyssalShard'
                                 : level.id === 10 ? 'stormShard' : level.id === 11 ? 'duneTooth' : material)
                             : material,
                         artVariant: 1 + (tile + index) % 3 });
@@ -1648,7 +1649,7 @@
         }
         return events;
     }
-    [LEVEL_4, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10, LEVEL_11].forEach(level => {
+    [ORBITAL_FOUNDRY, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10, LEVEL_11].forEach(level => {
         level.segments.filter(s => s.kind === 'waves').forEach((segment, phase) => {
             segment.terrainEvents = terrainEvents(level, segment, phase);
             // Authored gate escorts provide pressure; leave space between random waves.
@@ -2068,9 +2069,10 @@
                     breadth: breadth,
                     length: cap && phase !== 2 ? length - 25 : length,
                     along: lo === 0 ? 45 : -25,
-                    texture: cap && phase > 0 ? 'reefArch'
+                    texture: cap ? 'reefArch'
                         : ((tile + index) % 2 ? 'reefPylon' : 'reefWall'),
-                    artVariant: 1 + (tile + index) % 3
+                    artVariant: 1 + (tile + index) % 3,
+                    litEdge: cap ? (lo === 0 ? 'bottom' : 'top') : null
                 });
             }
         });
@@ -2080,13 +2082,14 @@
             openBands: [open],
             routeCenter: center,
             cue: index === 0 ? cue : null,
-            escort: escortType && index > 0 ? { cross: center, type: escortType } : null
+            escort: escortType && index > 0 && (phase === 3 || index % 2 === 1)
+                ? { cross: center, type: escortType } : null
         };
     }
     function reefSegment(id, durationMs, keys, next, centers, cue, phase, escortType, drops, difficulty) {
         const recovery = phase === 2;
         const span = 600;
-        const gap = recovery ? 360 : 224;
+        const gap = [250, 234, 370, 224][phase];
         const events = centers.map(function (ratio, index) {
             return reefGate(Math.round(span * ratio), span, gap, index, phase, cue, recovery ? null : escortType);
         });
@@ -2117,27 +2120,27 @@
             next: next
         };
     }
-    const LEVEL_17 = defineLevel({
-        id: 17, name: 'NEON REEF', tier: 3,
-        introHint: 'RIDE THE CURRENT • SILENCE THE CHOIR',
-        art: { background: 'neonReef', backgroundDim: 0.6, scenery: 'reefScenery', wall: 'reefWall', boss: 'neonChoir' },
+    const NEON_REEF = defineLevel({
+        id: 4, name: 'NEON REEF', tier: 3,
+        introHint: 'FOLLOW THE LIT GATES • OUTTURN HOMING SHOTS',
+        art: { background: 'neonReef', backgroundDim: 0.48, scenery: 'reefScenery', wall: 'reefWall', boss: 'neonChoir' },
         music: { waves: 'gauntlet', boss: 'finalBoss' },
-        durationMs: 70000, bossScore: 3600, bossKills: 1, bossHealth: 240,
+        durationMs: 70000, bossScore: 3600, bossKills: 1, bossHealth: 210,
         difficultyModes: PROMOTED_MODES,
-        bossEncounters: { final: { behavior: 'neonChoir', health: 240, maxPhase: 3, entry: 'horizontal',
+        bossEncounters: { final: { behavior: 'neonChoir', health: 210, maxPhase: 3, minPhaseMs: 4300, entry: 'horizontal',
             arena: 'flat', label: 'WARNING: NEON CHOIR' } },
         segments: [
             reefSegment('reefTeach', 14000, ['reefSurge'], 'pylonWeave',
-                [0.50, 0.42, 0.30, 0.50], 'REEF GATES', 0, 'reefSkimmer',
+                [0.50, 0.42, 0.28, 0.50], 'REEF GATES', 0, null,
                 ['weapon', 'torrent', 'shield', 'boost'],
-                { waveIntervalMinMs: 3800, waveIntervalMaxMs: 4200 }),
+                { waveIntervalMinMs: 4300, waveIntervalMaxMs: 4800 }),
             reefSegment('pylonWeave', 24000,
                 ['reefSurge', 'tideWeave', 'splitterPair', 'pincer', 'skyDive', 'floorRise'], 'quietLagoon',
                 [0.30, 0.62, 0.38, 0.68, 0.32, 0.55], 'PYLON WEAVE', 1, 'reefSkimmer',
                 ['weapon', 'phase', 'repair', 'torrent', 'shield', 'bomb']),
             reefSegment('quietLagoon', 10000, ['diagonal'], 'tideSurge',
                 [0.50, 0.52], 'QUIET LAGOON', 2, null, null,
-                { waveIntervalMinMs: 4000, waveIntervalMaxMs: 4600 }),
+                { firstWaveDelayMs: 2800, waveIntervalMinMs: 5200, waveIntervalMaxMs: 5900 }),
             reefSegment('tideSurge', 22000,
                 ['reefSurge', 'tideWeave', 'splitterAmbush', 'oppositeInterceptors', 'vFormation', 'skyDive', 'floorRise'],
                 'finalBoss', [0.36, 0.66, 0.28, 0.72, 0.40, 0.60],
@@ -2148,8 +2151,8 @@
         ]
     });
 
-    const LEVEL_DEFS_SHIPPED = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10, LEVEL_11, LEVEL_12, LEVEL_13, LEVEL_14, LEVEL_15, LEVEL_16, LEVEL_17];
-    [LEVEL_4, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10, LEVEL_11, LEVEL_12, LEVEL_13, LEVEL_14, LEVEL_15, LEVEL_16, LEVEL_17].forEach(level => { level.bonus = true; });
+    const LEVEL_DEFS_SHIPPED = [LEVEL_1, LEVEL_2, LEVEL_3, NEON_REEF, LEVEL_5, LEVEL_6, LEVEL_7, LEVEL_8, LEVEL_9, LEVEL_10, LEVEL_11, LEVEL_12, LEVEL_13, LEVEL_14, LEVEL_15, LEVEL_16, ORBITAL_FOUNDRY];
+    LEVEL_DEFS_SHIPPED.slice(4).forEach(level => { level.bonus = true; });
 
     /**
      * Patch LEVEL_3 in place for tools/tests. Merges with the shipped def via

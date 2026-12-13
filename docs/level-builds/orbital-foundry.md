@@ -1,4 +1,7 @@
-# Level 4: Orbital Foundry
+# Orbital Foundry
+
+Orbital Foundry is bonus level 17 as of v1.3.0. The notes below describe
+its original build and playtest at level ID 4.
 
 An industrial orbital ruin, with amber furnaces around a dark navy combat field. Side-scrolling formations introduce the perimeter defense, then splitter parents and interceptor pincers pressure the player through the smelter. A cooling interval restores room to maneuver before the core defense and Foundry Warden.
 
@@ -8,7 +11,7 @@ Existing runtime enemies: regular, interceptor, splitter, and splitterDrone. Exi
 
 The wave arc lasts 72 seconds of progress time: outerRing 22s → smelter 26s → cooling 9s → coreDefense 15s → finalBoss. Boost can change elapsed wall time. Each wave segment schedules weapon, shield, repair, boost, and bomb drops. Difficulty overrides remain scoped to the expansion. No corridor terrain is required by this design.
 
-Start locally at `http://localhost:4000/?level=4`. The campaign reaches it after level 3 and continues to level 5 after the clear.
+Start locally at `http://localhost:4000/?level=17` or select it from Bonus Testing Grounds.
 
 ## Verification
 

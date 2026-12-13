@@ -10,6 +10,9 @@ LIVERIES = {
     "chaser": ("234fa6", "15d9c7", "ffbf36"),
     "diver": ("ce671e", "242431", "e7fa54"),
     "boss": ("872446", "d0b597", "13ccb5"),
+    "splitter": ("ab2f26", "f28c28", "26202b"),
+    "dart": ("b02828", "e8e2d2", "ff7a1a"),
+    "orbiter": ("4b2386", "12c2d4", "e83ee0"),
 }
 
 
@@ -29,9 +32,13 @@ def packed_image(name, pixels, linear=False):
     return image
 
 
+TEX_SIZES = {"player": 2048}
+
+
 def paint(kind, material):
     # One coherent livery spans the individual plates of each ship.
-    size = 1024
+    # The hero ship gets a 2048 livery map: it fills most of the screen.
+    size = TEX_SIZES.get(kind, 1024)
     rng = np.random.default_rng(120 + list(LIVERIES).index(kind))
     y, x = np.mgrid[0:size, 0:size] / size
     enamel, stripe, tag = map(rgb, LIVERIES[kind])

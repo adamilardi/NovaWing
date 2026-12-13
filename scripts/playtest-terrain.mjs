@@ -13,6 +13,8 @@ const predictive = process.env.TERRAIN_PILOT === 'predictive';
 const lookaheadMs = Number(process.env.TERRAIN_LOOKAHEAD_MS || 240);
 const stepMs = predictive ? 160 : 400;
 const duration = Number(process.env.TERRAIN_PLAY_MS || 200000);
+const mode = process.env.TERRAIN_PLAY_DIFF || 'normal';
+const continueQuery = process.env.TERRAIN_PLAY_CONTINUES === 'limited' ? '' : '&playtestContinues=unlimited';
 const targets = (process.env.TERRAIN_PLAY_LEVELS || '4,5,6,7').split(',').map(Number);
 fs.mkdirSync(out, { recursive: true });
 const runtimeHashes = await verifyServedRuntime(base);
@@ -25,11 +27,12 @@ try {
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         await page.clock.install();
-        await page.goto(`${base}?level=${level}&timescale=1&diff=${process.env.TERRAIN_PLAY_DIFF || 'normal'}&playtestContinues=unlimited`, { waitUntil: 'load' });
+        await page.goto(`${base}?level=${level}&timescale=1&diff=${mode}${continueQuery}`, { waitUntil: 'load' });
         const initial = await bootControlledGame(page, level);
         assert.equal(initial.lives, 3);
         assert.equal(initial.playtestBot, false);
         assert.equal(initial.timeScale, 1);
+        assert.equal(initial.difficultyMode, mode);
         if (process.env.TERRAIN_PLAY_BOSS_ONLY === '1') {
             await page.evaluate(() => __novawingDebug.setSegment('finalBoss'));
             await page.clock.runFor(32);
@@ -147,13 +150,14 @@ try {
         const result = { level, pilot: predictive ? 'local predictive collision planner with visible-terrain lookahead' : 'existing heuristic',
             lookaheadMs: predictive ? lookaheadMs : null, outcome, simulatedMs: simulated + stepMs,
             entry: process.env.TERRAIN_PLAY_BOSS_ONLY === '1' ? 'debug boss entry; no wave playthrough' : 'full level',
-            ordinaryRules: { lives: 3, mode: 'normal', timeScale: 1, playtestBot: false,
-                invulnerabilityOverride: false, unlimitedContinues: true, continuesAccepted: observations.at(-1)?.continuesUsed || 0 },
+            ordinaryRules: { lives: 3, mode: initial.difficultyMode, timeScale: 1, playtestBot: false,
+                invulnerabilityOverride: false, unlimitedContinues: initial.unlimitedContinues,
+                continuesAccepted: observations.at(-1)?.continuesUsed || 0 },
             changes, final: observations.at(-1), damageEvents: await page.evaluate(() => window.__terrainDamageEvents), errors };
         results.push(result);
         fs.writeFileSync(`${out}/l${level}-observations.json`, JSON.stringify(observations, null, 2));
         fs.writeFileSync(`${out}/report.json`, JSON.stringify({ runtimeHashes,
-            method: 'Automated-pilot flight under ordinary combat rules with unlimited playtest continues using controlled 1x simulation clock; GPU rendering suppressed between captures, update and physics retained; outcomes are pilot-specific, not human balance proof', results }, null, 2));
+            method: 'Automated-pilot flight under ordinary combat rules using controlled 1x simulation clock; GPU rendering suppressed between captures, update and physics retained', results }, null, 2));
         console.log('RESULT', level, outcome, 'lives', result.final.lives);
         await context.close();
     }

@@ -6,7 +6,8 @@ from pathlib import Path
 def make_gallery(base):
     manifest=json.loads((base/'manifest.json').read_text())
     labels={'player':'NovaWing heroine','scout':'Crimson predator','swarm':'Beetle drone',
-            'chaser':'Blue heavy interceptor','diver':'Amber hornet','boss':'Biomechanical leviathan'}
+            'chaser':'Blue heavy interceptor','diver':'Amber hornet','boss':'Biomechanical leviathan',
+            'splitter':'Twin-hull splitter carrier','dart':'Delta needle dart','orbiter':'Ring orbiter'}
     sections=[]
     for model in manifest['models']:
         name=model['asset']

@@ -1,7 +1,7 @@
 import RunRules from '../../shared/run-rules.cjs';
 import Version from '../../shared/version.cjs';
 const { sanitizeGameVersion } = Version;
-const { isPlausibleCompletedRun, isPlausibleTime, sanitizeLeaderboardScope } = RunRules;
+const { catalogForRun, isPlausibleCompletedRun, isPlausibleTime, sanitizeLeaderboardScope } = RunRules;
 const LEADERBOARD_LIMIT = 10;
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 
@@ -219,7 +219,7 @@ async function inspectRunToken(db, payload) {
     const score = Number(result.score);
     const kills = Number(result.kills);
     const accuracy = Number(result.accuracy);
-    if (!isPlausibleTime(timeMs, result.scope)) {
+    if (!isPlausibleTime(timeMs, result.scope, catalogForRun(result.scope, result.game_version))) {
         return { ok: false, error: 'Implausible run completion time' };
     }
     if (!Number.isFinite(score) || !Number.isFinite(kills) || !Number.isFinite(accuracy)) {
@@ -309,7 +309,7 @@ function normalizeEntry(entry) {
     const kills = Math.round(Number(entry.kills));
     const accuracy = Math.round(Number(entry.accuracy));
 
-    if (!isPlausibleTime(timeMs, scope)) return null;
+    if (!isPlausibleTime(timeMs, scope, catalogForRun(scope, version))) return null;
     if (!Number.isFinite(score) || score < 0 || score > 1000000) return null;
     if (!Number.isFinite(kills) || kills < 0 || kills > 10000) return null;
     if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) return null;

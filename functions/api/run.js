@@ -1,7 +1,7 @@
 import RunRules from '../../shared/run-rules.cjs';
 import Version from '../../shared/version.cjs';
 const { sanitizeGameVersion } = Version;
-const { isPlausibleCompletedRun, isPlausibleTime, runTokenTtlMs, sanitizeLeaderboardScope } = RunRules;
+const { catalogForRun, isPlausibleCompletedRun, isPlausibleTime, runTokenTtlMs, sanitizeLeaderboardScope } = RunRules;
 const MAX_REQUEST_BODY_BYTES = 16 * 1024;
 // A full campaign opens one campaign token plus one token per level.
 const RUN_REQUEST_LIMIT = 120;
@@ -64,7 +64,7 @@ export async function onRequest(context) {
     }
     const runId = crypto.randomUUID();
     const now = Date.now();
-    const expiresAt = now + runTokenTtlMs(scope);
+    const expiresAt = now + runTokenTtlMs(scope, catalogForRun(scope, version));
 
     await db.prepare(`
         INSERT INTO leaderboard_runs (id, game_version, scope, client_key, created_at, expires_at)
@@ -211,7 +211,7 @@ async function completeRun(db, payload) {
 
     const completedAt = now;
     const timeMs = completedAt - startedAt;
-    if (!isPlausibleTime(timeMs, run.scope)) {
+    if (!isPlausibleTime(timeMs, run.scope, catalogForRun(run.scope, run.game_version))) {
         return { ok: false, error: 'Implausible run completion time' };
     }
 
@@ -220,7 +220,7 @@ async function completeRun(db, payload) {
         return { ok: false, error: 'Invalid run stats' };
     }
 
-    if (!isPlausibleCompletedRun({ timeMs, scope: run.scope, ...stats })) {
+    if (!isPlausibleCompletedRun({ timeMs, scope: run.scope, version: run.game_version, ...stats })) {
         return { ok: false, error: 'Implausible run stats' };
     }
 

@@ -16,7 +16,7 @@ test('every multi-segment level exhales: a breather under 40 on Hotshot', () => 
     for (const level of Levels.getEffectiveLevelDefs()) {
         // Imported bonus levels 12–16 keep their source curves. Verdant Hulk's
         // calmest Hotshot segment is 54 and Obsidian Gate's arc is nearly flat.
-        if (level.id >= 12) continue;
+        if (level.id >= 12 && level.id <= 16) continue;
         if (!Array.isArray(level.segments) || !level.segments.length) continue;
         const curve = Levels.scoreLevelCurve(level, 'normal');
         const calmest = Math.min(...curve.segments.map(s => s.score));
@@ -26,7 +26,7 @@ test('every multi-segment level exhales: a breather under 40 on Hotshot', () => 
 
 test('every multi-segment level has a perceptible arc on Hotshot', () => {
     for (const level of Levels.getEffectiveLevelDefs()) {
-        if (level.id >= 12) continue;
+        if (level.id >= 12 && level.id <= 16) continue;
         if (!Array.isArray(level.segments) || !level.segments.length) continue;
         const scores = Levels.scoreLevelCurve(level, 'normal').segments.map(s => s.score);
         const contrast = Math.max(...scores) - Math.min(...scores);
@@ -87,10 +87,10 @@ test('recovery is fast: a weapon-class drop in the first 6s of every opener', ()
 test('space cadet learns a dodge on the graveyard without catching hotshot', () => {
     const levels = Levels.getEffectiveLevelDefs();
     const l1 = levels.find(level => level.id === 1);
-    const l4 = levels.find(level => level.id === 4);
+    const foundry = levels.find(level => level.id === 17);
     const l7 = levels.find(level => level.id === 7);
     const cadetOpen = Levels.scoreLevelCurve(l1, 'easy').peak;
-    const cadetFoundry = Levels.scoreLevelCurve(l4, 'easy').peak;
+    const cadetFoundry = Levels.scoreLevelCurve(foundry, 'easy').peak;
     const cadetGrave = Levels.scoreLevelCurve(l7, 'easy');
     const hotGrave = Levels.scoreLevelCurve(l7, 'normal').peak;
     assert.ok(cadetFoundry > 24, 'later cadet levels leave the calm floor');

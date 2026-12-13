@@ -23,10 +23,16 @@ PALETTES = {
               'glow':(1,.25,.015),'glass':(.9,.55,.03),'flesh':(.15,.024,.065)},
     'boss': {'armor':(.3,.012,.033),'light':(.55,.028,.055),'accent':(.36,.045,.2),
              'glow':(.015,.63,.8),'glass':(.58,.8,.025),'flesh':(.12,.012,.15),'bone':(.35,.24,.36)},
+    'splitter': {'armor':(.5,.05,.04),'light':(.72,.68,.6),'accent':(1,.55,.05),
+                 'glow':(1,.62,.05),'glass':(.03,.04,.07),'flesh':(.18,.03,.05)},
+    'dart': {'armor':(.52,.05,.045),'light':(.78,.75,.68),'accent':(.8,.03,.03),
+             'glow':(1,.45,.04),'glass':(.02,.03,.05),'flesh':(.15,.025,.04)},
+    'orbiter': {'armor':(.18,.02,.35),'light':(.3,.05,.55),'accent':(.02,.55,.65),
+                'glow':(.45,.25,1),'glass':(.05,.7,.8),'flesh':(.1,.015,.2)},
 }
 
 
-def ellipsoid(name,center,radii,mat,section='Hull',segments=16,rings=8,smooth=True):
+def ellipsoid(name,center,radii,mat,section='Hull',segments=24,rings=12,smooth=True):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments*2,ring_count=rings*2,location=center)
     obj=bpy.context.object
     obj.name=name
@@ -55,7 +61,7 @@ def shell(name,poly,z,rise,mat='armor',section='Hull',thickness=.045):
     return A.mesh(name,verts,faces,mat,section,bevel=.006)
 
 
-def tube(name,points,radius,mat='steel',section='Hull',sides=8,smooth=True):
+def tube(name,points,radius,mat='steel',section='Hull',sides=12,smooth=True):
     """Mesh hose following a smoothed Catmull-Rom path; useful for real cables."""
     vectors=[Vector(p) for p in points]
     samples=[]
@@ -103,7 +109,7 @@ def flowing_lock(name,points,widths,depths,mat):
             ww.append(widths[i]*(1-t)+widths[i+1]*t)
             dd.append(depths[i]*(1-t)+depths[i+1]*t)
     curve.append(points[-1]);ww.append(widths[-1]);dd.append(depths[-1])
-    return swept(name,curve,ww,dd,mat,sides=8)
+    return swept(name,curve,ww,dd,mat,sides=14)
 
 
 def spike(name,start,end,radius,mat='steel',section='Hull',vertices=8):
@@ -735,6 +741,108 @@ def mouth():
     A.marker('Maw_Core',(cx,0,-.1))
 
 
+def splitter():
+    # Twin-hull carrier from assets/splitter.png: two red needle hulls with
+    # dark canopies, amber-stripe swept wings, joined by a central spine
+    # carrying the forward missile pod. Splits into two drones on death.
+    A.box('Splitter central spine',(-.05,0,-.02),(1.55,.3,.3),'dark',bevel=.03)
+    A.loft('Splitter spine deck',[(-.85,0,.1,.13,.1),(-.2,0,.13,.16,.13),(.55,0,.1,.11,.09)],'armor',sides=16)
+    for s in [-1,1]:
+        y0=s*.34
+        A.loft('Splitter hull '+str(s),[(-1.02,y0,0,.15,.14),(-.45,y0,.01,.25,.23),
+            (.3,y0,0,.21,.19),(1.08,y0,0,.015,.025)],'armor',sides=24)
+        spike('Splitter nose spike '+str(s),(.82,y0,0),(1.2,y0,0),.028,'steel')
+        A.loft('Splitter canopy gasket '+str(s),[(-.02,y0,.17,.09,.05),(.3,y0,.2,.115,.075),(.62,y0,.15,.03,.03)],'dark',sides=16)
+        A.loft('Splitter canopy glass '+str(s),[(.06,y0,.2,.07,.04),(.32,y0,.235,.09,.058),(.56,y0,.18,.02,.02)],'glass',sides=16)
+        shell('Splitter pale dorsal panel '+str(s),[(-.5,y0-s*.13),(-.1,y0-s*.17),(.45,y0-s*.1),(.3,y0+s*.1),(-.3,y0+s*.13)],.16,.055,'light')
+        shell('Splitter swept wing '+str(s),[(-.25,y0),(-.78,y0+s*.78),(-1.08,y0+s*.58),(-.72,y0+s*.1)],-.02,.06,'armor','Wings')
+        shell('Splitter wing amber stripe '+str(s),[(-.48,y0+s*.16),(-.8,y0+s*.66),(-.95,y0+s*.55),(-.66,y0+s*.14)],.05,.028,'accent','Wings')
+        spike('Splitter wingtip barb '+str(s),(-.82,y0+s*.7,-.01),(-1.06,y0+s*.86,-.01),.045,'light','Wings')
+        tube('Splitter hull umbilical '+str(s),[(-.5,s*.1,.14),(-.2,s*.24,.2),(.25,y0-s*.12,.18)],.032,'steel')
+        vent('Splitter hull vent '+str(s),-.05,y0+s*.2,.13,.24,.1,5)
+        port('Splitter nacelle port '+str(s),-.58,y0+s*.08,.17,.075,'glow')
+        A.cannon('Splitter inner gun '+str(s),.52,y0-s*.2,.04,.3,.04)
+        drive('Splitter_twin_'+str(s),-.88,y0,-.02,.17,.4,.22)
+        for j in range(5):
+            bolt('Splitter hull bolt '+str(s)+'_'+str(j),-.55+j*.26,y0,.215,.02)
+        for j in range(3):
+            A.box('Splitter hull status '+str(s)+'_'+str(j),(-.35+j*.12,y0-s*.19,.06),(.05,.03,.05),'glow',bevel=.006)
+    # Center missile pod bridging the hulls, barrels forward (+X authoring).
+    A.box('Splitter missile pod',(0,0,.14),(.78,.26,.2),'dark','Weapons',.025)
+    A.box('Splitter missile pod face',(.34,0,.14),(.12,.2,.14),'steel','Weapons',.01)
+    for j,yy in enumerate([-0.085,-0.028,0.028,0.085]):
+        A.cylinder('Splitter missile '+str(j),(.42,yy,.14),.024,.16,'glow','Weapons','X',10)
+    A.cannon('Splitter missilepod gun',.5,0,.28,.42,.05)
+    for j in range(5):
+        spike('Splitter spine tooth '+str(j),(-.5+j*.25,0,.16),(-.5+j*.25,0,.32),.03,'steel')
+    shell('Splitter rear diamond fin',[(-.95,0),(-1.18,.26),(-1.34,0),(-1.18,-.26)],.12,.07,'light','Wings')
+    A.marker('Muzzle_Center',(1.18,0,.18))
+
+
+def dart():
+    # Delta-wing needle from assets/enemy-dart.png: long red spike nose,
+    # bone-white/red delta wings, twin orange rear engines, dark canopy.
+    A.loft('Dart needle fuselage',[(-1.18,0,0,.13,.12),(-.55,0,0,.17,.155),
+        (0,0,.01,.15,.13),(.62,0,0,.09,.09),(1.28,0,0,.008,.012)],'armor',sides=24)
+    spike('Dart nose tip spike',(.95,0,0),(1.34,0,0),.02,'steel')
+    A.loft('Dart canopy gasket',[(.22,0,.1,.075,.045),(.44,0,.13,.095,.06),(.66,0,.09,.025,.025)],'dark',sides=16)
+    A.loft('Dart canopy glass',[(.3,0,.125,.06,.035),(.47,0,.155,.075,.048),(.62,0,.11,.018,.018)],'glass',sides=16)
+    shell('Dart pale spine deck',[(-.75,-.09),(-.2,-.11),(.35,-.08),(.15,.08),(-.45,.09)],.1,.045,'light')
+    for s in [-1,1]:
+        shell('Dart delta wing '+str(s),[(-.3,s*.07),(-1.08,s*.98),(-1.3,s*.38),(-.85,s*.05)],-.01,.06,'light','Wings')
+        shell('Dart delta red panel '+str(s),[(-.55,s*.12),(-1.02,s*.8),(-1.18,s*.42),(-.8,s*.1)],.05,.03,'armor','Wings')
+        shell('Dart leading edge stripe '+str(s),[(-.34,s*.1),(-1.1,s*.92),(-1.16,s*.82),(-.48,s*.08)],.07,.02,'accent','Wings')
+        A.loft('Dart wingtip pod '+str(s),[(-1.28,s*.9,-.01,.045,.05),(-1.08,s*.93,-.01,.07,.075),(-.88,s*.96,-.01,.05,.055)],'dark','Wings',14)
+        A.cylinder('Dart wingtip lamp '+str(s),(-1.1,s*.93,.05),.035,.02,'glow','Wings','Z',12)
+        vent('Dart wing vent '+str(s),-.38,s*.24,.06,.2,.09,4)
+        drive('Dart_twin_'+str(s),-.98,s*.17,.06,.12,.34,.18)
+        for j in range(4):
+            bolt('Dart wing bolt '+str(s)+'_'+str(j),-.55-j*.16,s*.34+j*.1,.08,.018)
+    for j in range(4):
+        A.box('Dart dorsal fin '+str(j),(-.68+j*.27,0,.16),(.05,.028,.13),'accent','Hull',.008)
+    A.cannon('Dart center gun',.82,0,.02,.34,.04)
+    A.marker('Muzzle_Center',(1.32,0,.02))
+
+
+def orbiter():
+    # Ring ship from assets/enemy-orbiter.png: camera-facing purple ring with
+    # a violet glowing core, cyan accents and two cyan orb engines aft.
+    # Authored nose +X (fore guns); side engines sit at x=-.28, y=+-.52.
+    ellipsoid('Orbiter rear backplate',(-.24,0,-.1),(.22,.5,.26),'armor',segments=22,rings=11)
+    ellipsoid('Orbiter inner pressure hull',(-.14,0,-.06),(.24,.33,.2),'light',segments=22,rings=11)
+    A.ring('Orbiter main ring',.14,0,.06,.46,.125,'armor','Hull','Z',28)
+    A.ring('Orbiter cyan trim ring',.14,0,.17,.46,.04,'accent','Hull','Z',28)
+    A.ring('Orbiter inner steel bead',.14,0,.12,.335,.028,'steel','Hull','Z',24)
+    ellipsoid('Orbiter core glass',(.14,0,.17),(.22,.22,.12),'glass',segments=22,rings=11)
+    ellipsoid('Orbiter violet core',(.14,0,.25),(.13,.13,.08),'glow',segments=20,rings=10)
+    eye('Orbiter core eye',.14,0,.31,.085,'glow',False)
+    for k,deg in enumerate([45,135,225,315]):
+        a=math.radians(deg)
+        tube('Orbiter ring spoke '+str(k),[(.14+math.cos(a)*.12,math.sin(a)*.12,.07),
+            (.14+math.cos(a)*.4,math.sin(a)*.4,.07)],.034,'steel','Hull',8)
+    for k in range(8):
+        a=math.tau*k/8+.2
+        cx,cy=.14+math.cos(a)*.46,math.sin(a)*.46
+        tx,ty=-math.sin(a),math.cos(a)
+        quad=[(cx-tx*.13,cy-ty*.13),(cx+tx*.13,cy+ty*.13),
+              (cx+tx*.13-math.cos(a)*.1,cy+ty*.13-math.sin(a)*.1),
+              (cx-tx*.13-math.cos(a)*.1,cy-ty*.13-math.sin(a)*.1)]
+        shell('Orbiter ring segment '+str(k),quad,.17,.045,'light' if k%2 else 'armor')
+        bolt('Orbiter ring bolt '+str(k),cx+math.cos(a)*.02,cy+math.sin(a)*.02,.24,.02)
+    for s in [-1,1]:
+        ellipsoid('Orbiter engine orb glass '+str(s),(-.3,s*.54,-.02),(.24,.24,.2),'glass',segments=22,rings=11)
+        ellipsoid('Orbiter engine orb core '+str(s),(-.3,s*.54,.08),(.13,.13,.11),'glow',segments=18,rings=9)
+        A.ring('Orbiter engine bezel '+str(s),-.3,s*.54,.12,.235,.032,'steel','Hull','Z',24)
+        A.box('Orbiter engine mount '+str(s),(-.22,s*.4,-.02),(.3,.22,.2),'dark',bevel=.02)
+        A.cylinder('Orbiter engine exhaust '+str(s),(-.56,s*.54,-.02),.1,.06,'dark','Engines','X',16)
+        A.cylinder('Orbiter engine exhaust glow '+str(s),(-.6,s*.54,-.02),.07,.02,'glow','Engines','X',16)
+        A.cylinder('Orbiter dorsal stack '+str(s),(-.12,s*.3,.28),.05,.26,'accent','Hull','Z',12)
+        A.cylinder('Orbiter stack tip '+str(s),(-.12,s*.3,.42),.038,.03,'glow','Hull','Z',12)
+        A.cannon('Orbiter fore gun '+str(s),.38,s*.33,.08,.38,.045)
+        A.marker('Engine_Orbiter_'+str(s),(-.62,s*.54,-.02))
+    A.marker('Muzzle_Center',(1.0,0,.1))
+
+
 def build(api,kind):
     global A
     A=api
@@ -747,3 +855,6 @@ def build(api,kind):
     elif kind=='chaser':chaser()
     elif kind=='diver':diver()
     elif kind=='boss':boss()
+    elif kind=='splitter':splitter()
+    elif kind=='dart':dart()
+    elif kind=='orbiter':orbiter()

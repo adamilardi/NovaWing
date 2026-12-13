@@ -25,7 +25,7 @@ def build(api, shapes):
     skin_shader.inputs['Subsurface Scale'].default_value=.012
 
     def lathe(name, stations, material, section='Hull'):
-        part = api.loft(name, stations, material, section, sides=32)
+        part = api.loft(name, stations, material, section, sides=48)
         for face in part.data.polygons:
             face.use_smooth = len(face.vertices) == 4
         return part
@@ -55,7 +55,7 @@ def build(api, shapes):
         lathe('Stepped emitter jacket',[(x,y,z,r,r) for x,r in
               [(.08,.146),(.13,.157),(.18,.139),(.33,.127),(.43,.108)]],'dark','Weapons')
         for x,r in [(-.73,.172),(-.15,.176),(.1,.15),(.20,.134),(.32,.125),(.435,.11)]:
-            api.ring('Machined pod band',x,y,z,r,.009,'steel',segments=20)
+            api.ring('Machined pod band',x,y,z,r,.009,'steel',segments=28)
         for x,r,mat in [(.444,.101,'accent'),(.455,.084,'glow'),(.466,.051,'warning')]:
             api.cylinder('Amber emitter aperture',(x,y,z),r,.009,mat)
         api.marker('Engine_Pod_'+str(side),(-1.15,y,z))
@@ -83,7 +83,7 @@ def build(api, shapes):
 
     def garment(name, rows, mat):
         verts=[]
-        count=32
+        count=48
         for y,width,depth,forward in rows:
             for j in range(count):
                 a=math.tau*j/count
@@ -155,13 +155,13 @@ def build(api, shapes):
         top=.601-.028*t**2
         return bottom,top
 
-    n=80
+    n=128
     vertices=[]
     faces=[]
     materials=[]
     # Angular rows follow each hem exactly, so the opening has smooth edges.
-    bands=[(0,24,'skin'),(1,3,'accent'),(2,16,'accent'),
-           (3,16,'opening'),(4,12,'accent')]
+    bands=[(0,40,'skin'),(1,5,'accent'),(2,26,'accent'),
+           (3,26,'opening'),(4,20,'accent')]
     for j in range(n):
         a=(j/n*2-1)*math.pi
         low,high=neckline(a)
@@ -231,6 +231,9 @@ def build(api, shapes):
     api.MATS['face']=face
     tex=face.node_tree.nodes.new('ShaderNodeTexImage')
     tex.image=bpy.data.images.load(str(Path(__file__).with_name('hero_face.png')))
+    # Source art is 151x174; upscale 4x so GPU magnification stays smooth
+    # instead of blocky pixels on close camera angles.
+    tex.image.scale(604,696)
     tex.image.pack()
     face.node_tree.links.new(tex.outputs['Color'],face.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
     rows=[(.72,70,86,169,.045),(.744,48,109,160,.068),(.78,30,123,143,.088),
@@ -240,12 +243,13 @@ def build(api, shapes):
     verts=[]; uvs=[]; faces=[]
     smooth_rows=[]
     for first,second in zip(rows,rows[1:]):
-        for step in range(4):
-            smooth_rows.append([a+(b-a)*step/4 for a,b in zip(first,second)])
+        for step in range(8):
+            smooth_rows.append([a+(b-a)*step/8 for a,b in zip(first,second)])
     smooth_rows.append(rows[-1])
+    face_cols=81
     for y,left,right,py,depth in smooth_rows:
-        for j in range(41):
-            t=j/40
+        for j in range(face_cols):
+            t=j/(face_cols-1)
             px=left+(right-left)*t
             x=(px-76)*.00202
             arch=(1-abs(2*t-1)**2.8)**.65
@@ -255,9 +259,9 @@ def build(api, shapes):
             verts.append(pilot(x,y,-.059+depth*arch+nose+cheeks+lips))
             uvs.append((px/151,1-py/174))
     for row in range(len(smooth_rows)-1):
-        for j in range(40):
-            k=row*41+j
-            faces.append((k,k+1,k+42,k+41))
+        for j in range(face_cols-1):
+            k=row*face_cols+j
+            faces.append((k,k+1,k+face_cols+1,k+face_cols))
     skin=mesh('Sculpted portrait mask',verts,faces,'face')
     uv=skin.data.uv_layers.new(name='UVMap')
     for p in skin.data.polygons:
@@ -268,7 +272,7 @@ def build(api, shapes):
     # volumetric in profile and through the animated head turn.
     wrap=[]
     quads=[]
-    sides=24
+    sides=40
     for row,(y,left,right,py,depth) in enumerate(rows):
         center=((left+right)/2-76)*.00202
         radius=(right-left)*.00101
@@ -292,15 +296,15 @@ def build(api, shapes):
     # carries fine strands even when individual flyaways shrink to a few pixels.
     import numpy as np
     rng=np.random.default_rng(72)
-    v,u=np.mgrid[0:512,0:256]/np.array([512,256])[:,None,None]
+    v,u=np.mgrid[0:1024,0:512]/np.array([1024,512])[:,None,None]
     shading=np.zeros_like(u)
-    for freq,weight in [(8,.12),(17,.11),(35,.08),(66,.06),(112,.04)]:
+    for freq,weight in [(8,.12),(17,.11),(35,.08),(66,.06),(112,.04),(170,.03),(240,.018)]:
         phase=rng.uniform(0,math.tau)
         shading+=weight*np.sin(math.tau*freq*u+phase+.6*np.sin(math.tau*v+phase))
     shading+=.15*np.sin(math.tau*u)+.075*np.cos(math.tau*(v-.15))
     tone=np.array([.75,.348,.455])[None,None,:]*(1+shading[:,:,None])
-    texture=bpy.data.images.new('Rose silk longitudinal fibers',256,512,alpha=False)
-    rgba=np.ones((512,256,4),dtype='f')
+    texture=bpy.data.images.new('Rose silk longitudinal fibers',512,1024,alpha=False)
+    rgba=np.ones((1024,512,4),dtype='f')
     rgba[:,:,:3]=tone
     texture.pixels.foreach_set(rgba.ravel())
     texture.pack()
@@ -315,7 +319,7 @@ def build(api, shapes):
     def hair_lock(name,points,widths,depths):
         # Unwrap the swept perimeter with a continuous seam along the lock.
         obj=strand(name,points,widths,depths,'hair')
-        sides=16
+        sides=28
         data=obj.data
         rings=len(data.vertices)//sides
         uv=data.uv_layers.new(name='UVMap')

@@ -1,7 +1,7 @@
 {
   "name": "novawing",
   "author": "Adam Ilardi (https://ailardi.com)",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {

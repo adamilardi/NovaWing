@@ -32,20 +32,24 @@ export async function caseCampaignRanking(browser, base, evidenceDir) {
         assert.equal(await page.evaluate(() => isLeaderboardEligibleSession()), true);
         await page.evaluate(() => defeatBoss.call(getActiveScene(), boss));
         await page.waitForFunction(() => awaitingNextLevel && getLocalLeaderboard('level-3').length > 0);
-        for (const level of [4, 5, 6, 7, 8]) {
-            await page.keyboard.press('Enter');
-            await page.waitForFunction(next => currentLevel === next && !levelTransitioning, level);
-            await page.evaluate(() => {
-                const finalSegment = getLevelDef(currentLevel).segments.at(-1);
-                advanceLevelSegment(getActiveScene(), finalSegment.id, 'campaignRankingCheck');
-            });
-            await page.waitForFunction(() => levelSegment === 'finalBoss' && boss && boss.active);
-            await page.evaluate(() => defeatBoss.call(getActiveScene(), boss));
-            await page.waitForFunction(final => final ? levelEnded : awaitingNextLevel, level === 8);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => currentLevel === 4 && levelSegment === 'reefTeach' && !levelTransitioning);
+        assert.deepEqual(await page.evaluate(() => ({
+            orientation: combatOrientation, continueStock: continuesRemaining, scope: levelRunState.scope,
+            tabs: getLeaderboardScopes()
+        })), { orientation: 'right', continueStock: 1, scope: 'level-4',
+            tabs: ['level-1', 'level-2', 'level-3', 'level-4', 'campaign'] });
+        await page.screenshot({ path: path.join(evidenceDir, 'campaign-neon-reef-entry.png') });
+        for (const next of ['pylonWeave', 'quietLagoon', 'tideSurge', 'finalBoss']) {
+            await page.evaluate(() => finishLevelSegment(getActiveScene(), 'progressComplete'));
+            await page.waitForFunction(id => levelSegment === id && !levelTransitioning, next);
         }
+        await page.waitForFunction(() => boss?.encounterState?.id === 'neonChoir');
+        await page.evaluate(() => defeatBoss.call(getActiveScene(), boss));
+        await page.waitForFunction(() => levelEnded && !awaitingNextLevel);
         assert.equal(await page.evaluate(() => isLeaderboardEligibleSession()), true);
         await page.waitForFunction(() => getLocalLeaderboard('campaign').length > 0 &&
-            getLocalLeaderboard('level-' + totalLevels()).length > 0);
+            getLocalLeaderboard('level-4').length > 0);
         assert.equal(await page.evaluate(() => getActiveScene().children.list.some(node =>
             node.active && typeof node.text === 'string' && node.text.includes('Debug run'))), false);
         await page.screenshot({ path: path.join(evidenceDir, 'campaign-ranked.png') });
@@ -79,12 +83,10 @@ export async function caseCampaignRanking(browser, base, evidenceDir) {
         await page.waitForFunction(() => awaitingNextLevel && getLocalLeaderboard('level-3-easy').some(entry => entry.continues === 1));
         assert.equal(await page.evaluate(() => getLocalLeaderboard('level-3-easy').some(entry => entry.continues === 1)), true);
         assert.equal(await page.evaluate(() => getLocalLeaderboard('level-2-easy').every(entry => entry.continues === 0)), true);
-        for (const level of [4, 5, 6, 7, 8]) {
-            await page.keyboard.press('Enter');
-            await page.waitForFunction(next => currentLevel === next && !levelTransitioning, level);
-            await page.evaluate(() => completeLevel.call(getActiveScene()));
-            await page.waitForFunction(final => final ? levelEnded : awaitingNextLevel, level === 8);
-        }
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => currentLevel === 4 && levelSegment === 'reefTeach' && !levelTransitioning);
+        await page.evaluate(() => completeLevel.call(getActiveScene()));
+        await page.waitForFunction(() => levelEnded && !awaitingNextLevel);
         await page.waitForFunction(() => getLocalLeaderboard('campaign-easy').some(entry => entry.continues === 2));
         await launch();
         await page.evaluate(() => {
@@ -95,8 +97,26 @@ export async function caseCampaignRanking(browser, base, evidenceDir) {
         });
         assert.equal(await page.evaluate(() => getActiveScene().children.list.some(node =>
             node.active && node.text === 'Flight mode changed during play — leaderboard disabled')), true);
+
+        await page.reload();
+        await page.waitForFunction(() => window.__novawingDebug?.getOpeningState().active);
+        const canvas = page.locator('#game-container canvas');
+        const bounds = await canvas.boundingBox();
+        const clickCanvasNode = async name => {
+            const node = await page.evaluate(name => {
+                const text = getActiveScene().children.getByName(name);
+                return { x: text.x, y: text.y, label: text.text };
+            }, name);
+            await canvas.click({ position: { x: node.x / 800 * bounds.width, y: node.y / 600 * bounds.height } });
+            return node.label;
+        };
+        await clickCanvasNode('bonus-testing-grounds');
+        assert.equal(await page.evaluate(() => Boolean(getActiveScene().children.getByName('bonus-level-4'))), false);
+        assert.equal(await clickCanvasNode('bonus-level-17'), 'LEVEL 17: ORBITAL FOUNDRY');
+        await page.waitForFunction(() => currentLevel === 17 && levelSegment === 'outerRing' && !levelTransitioning);
+        assert.equal(await page.evaluate(() => bonusTestingLevel === 17 && !isLeaderboardEligibleSession()), true);
         assert.deepEqual(errors, []);
-        return { name: 'campaign-ranking', ok: true, detail: 'normal and continued campaigns rank; counts stay scoped to each level; flight-mode changes remain unranked' };
+        return { name: 'campaign-ranking', ok: true, detail: 'Level 3 leads to Neon Reef; both clears rank; Orbital Foundry remains playable in Bonus Testing Grounds' };
     } finally { await context.close(); }
 }
 
@@ -249,7 +269,7 @@ export async function casePolish(browser, base, evidenceDir) {
             }
             return { tabs: tabs.length, rows: rows.size, worstGap: worst };
         });
-        assert.equal(tabOverlap.tabs, 18, 'fastest tabs missing: ' + JSON.stringify(tabOverlap));
+        assert.equal(tabOverlap.tabs, 5, 'fastest should show four ranked levels and the campaign');
         assert.ok(tabOverlap.worstGap > 2, 'fastest tabs overlap: ' + JSON.stringify(tabOverlap));
         const clampX = await page.evaluate(() => {
             showFloatingText(getActiveScene(), 10, 300, 'CLAMPTEST', '#ffffff', {});
@@ -330,7 +350,7 @@ export async function casePolish(browser, base, evidenceDir) {
         assert.equal(await page.evaluate(() => openingActive), false, 'retry repeated title');
         await page.evaluate(() => {
             const scene = getActiveScene();
-            currentLevel = totalLevels();
+            currentLevel = 4;
             levelRunState = {
                 scope: getLevelLeaderboardScope(currentLevel),
                 completePromise: Promise.resolve(null)
@@ -352,10 +372,10 @@ export async function casePolish(browser, base, evidenceDir) {
             node.active && node.text === 'CAMPAIGN COMPLETE'
         ));
         await page.waitForFunction(() => getLocalLeaderboard('campaign').some(entry => entry.name === 'FinalPilot'));
-        await page.waitForFunction(() => getLocalLeaderboard('level-' + totalLevels()).some(entry => entry.name === 'FinalPilot'));
+        await page.waitForFunction(() => getLocalLeaderboard('level-4').some(entry => entry.name === 'FinalPilot'));
         assert.deepEqual(await page.evaluate(() => ({
             campaign: getLocalLeaderboard('campaign').find(entry => entry.name === 'FinalPilot').score,
-            level: getLocalLeaderboard('level-' + totalLevels()).find(entry => entry.name === 'FinalPilot').score
+            level: getLocalLeaderboard('level-4').find(entry => entry.name === 'FinalPilot').score
         })), { campaign: 4321, level: 3321 }, 'final clear mixed level and campaign scores');
         assert.equal(await page.evaluate(() => levelEnded), true, 'name-entry Enter restarted the game');
         await page.reload();
