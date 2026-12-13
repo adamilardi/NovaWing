@@ -219,10 +219,10 @@
                 highpass.frequency.value = 32;
                 highpass.Q.value = 0.5;
                 const limiter = context.createDynamicsCompressor();
-                limiter.threshold.value = -6;
+                limiter.threshold.value = -10;
                 limiter.knee.value = 6;
                 limiter.ratio.value = 12;
-                limiter.attack.value = 0.002;
+                limiter.attack.value = 0.001;
                 limiter.release.value = 0.16;
                 master.connect(highpass);
                 highpass.connect(limiter);
@@ -1148,6 +1148,29 @@
                 [261.63, 329.63, 392].forEach(frequency => tone({ frequency,
                     duration: 1.1, type: 'sine', volume: 0.035, attack: 0.03,
                     sustain: true, when: audio.currentTime + 0.42 }));
+            },
+            levelClear: function (level) {
+                this.stopMusic();
+                const audio = getContext();
+                if (!audio) return;
+                const steps = [0, 2, 4, 5, 7, 9, 11, 12];
+                const shift = Math.pow(2, steps[(Math.max(1, level || 1) - 1) % steps.length] / 12);
+                [523.25, 659.25, 783.99, 1046.5].forEach((frequency, i) => {
+                    tone({ frequency: frequency * shift, duration: i === 3 ? 0.9 : 0.26, type: 'triangle',
+                        volume: 0.055, filterFreq: 2400, when: audio.currentTime + i * 0.14 });
+                });
+                [261.63, 329.63, 392].forEach(frequency => tone({ frequency: frequency * shift,
+                    duration: 1.1, type: 'sine', volume: 0.035, attack: 0.03,
+                    sustain: true, when: audio.currentTime + 0.42 }));
+            },
+            shear: function () {
+                const audio = getContext();
+                if (!audio) return;
+                tone({ frequency: 880, endFrequency: 110, duration: 0.85, type: 'sawtooth',
+                    volume: 0.05, filterFreq: 900, pan: 0 });
+                tone({ frequency: 1174, endFrequency: 147, duration: 0.85, type: 'triangle',
+                    volume: 0.04, filterFreq: 1400, pan: 0, when: audio.currentTime + 0.06 });
+                noiseBurst({ duration: 0.7, volume: 0.07, filterFreq: 2400, endFilter: 120, pan: 0 });
             },
             campaignVictory: function () {
                 this.stopMusic();

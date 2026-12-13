@@ -19,7 +19,7 @@ Status: `done` · `todo` · `later`
 - Difficulty: Space Cadet / Hotshot / Supernova (storage IDs `easy` /
   `normal` / `hard`). Ranked = Hotshot
 - Leaderboard Slice A — lock score/kills/accuracy at run complete
-- Phaser 4.2.1 CDN pin **with SRI** (availability fallback still open)
+- Phaser 4.2.1 CDN pin **with SRI** and a vendored local fallback in the build
 - I-frame ram exploit closed; CORS same-origin; run rate-limit and body-size
   guards; atomic D1 leaderboard write
 - `npm start`, `npm run check` in GitHub Actions, `npm run verify` Playwright
@@ -32,12 +32,12 @@ Status: `done` · `todo` · `later`
 Do these before more systems or module extraction.
 
 - [ ] Human Hotshot campaign clear (no `?level=`)
-- [ ] L3 vertical opener + black-hole preview readability
-- [ ] Hit-stop and REALITY SHEAR stinger
-- [ ] Favicon, description, OG tags, preload/error UI
-- [ ] Vendor Phaser (or CDN + local fallback)
-- [ ] Align `GAME_VERSION` with script `?v=` cache-bust
-- [ ] Playwright smoke on PR; `npm run check` before every `npm run deploy`
+- [ ] L3 vertical opener + black-hole preview readability (human verdict)
+- [x] Hit-stop and REALITY SHEAR stinger
+- [x] Favicon, description, OG tags, preload/error UI
+- [x] Vendor Phaser (or CDN + local fallback)
+- [x] Script `?v=` cache-bust automated (build stamps content hashes)
+- [x] Playwright boot smoke on PR (CI `play-smoke` doctor job)
 - [ ] Production deploy + remote D1 migrations if needed
 
 ## Engineering later

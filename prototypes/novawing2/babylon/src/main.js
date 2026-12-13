@@ -149,6 +149,13 @@ async function loadFleet() {
     }
   };
   tune('crystal', .4, .15);
+  // Recolor the crystal kit violet so cyan stays reserved for player fire
+  // and teal enemy hulls; decoration must never share the threat hue.
+  for (const m of fleet.get('crystal')?.materials || []) {
+    if (m.albedoColor) m.albedoColor = new Color3(.30, .22, .55);
+    else if (m.diffuseColor) m.diffuseColor = new Color3(.30, .22, .55);
+    if (m.emissiveColor) m.emissiveColor = new Color3(.35, .25, .8);
+  }
   tune('canyonWall', .5, null);
   // Strata rock skin on the canyon walls (shared by dividers via same GLB).
   const wallTex = makeRockTexture('canyonRockTex', '#6b5942', '#3a2f22', '#8a7558');
@@ -337,13 +344,21 @@ function makeRockTexture(name, base, dark, light) {
   const tex = new DynamicTexture(name, { width: 512, height: 512 }, scene, false);
   const ctx = tex.getContext();
   ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += rand(16, 34)) {
+  for (let y = 0; y < 512; y += rand(28, 64)) {
     ctx.fillStyle = Math.random() < .5 ? dark : light;
-    ctx.globalAlpha = rand(.5, .85);
-    const h = rand(12, 26);
+    ctx.globalAlpha = rand(.18, .4);
+    const h = rand(26, 64);
     ctx.beginPath(); ctx.moveTo(0, y);
     for (let x = 0; x <= 512; x += 32) ctx.lineTo(x, y + Math.sin(x * .02 + y) * 3);
     ctx.lineTo(512, y + h); ctx.lineTo(0, y + h); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 130; i++) {
+    ctx.fillStyle = Math.random() < .55 ? dark : light;
+    ctx.globalAlpha = rand(.06, .2);
+    ctx.beginPath();
+    ctx.ellipse(rand(0, 512), rand(0, 512), rand(24, 110), rand(14, 60), rand(0, 3), 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
   for (let i = 0; i < 1600; i++) {
@@ -1083,13 +1098,13 @@ function spawnEnemy(type, along, across, fSpeed, aSpeed = 0, extra = {}) {
   enemies.push({
     mesh, x: pos.x, y: pos.y, vx: vel.x, vy: vel.y, type, t: 0,
     phase: rand(0, Math.PI * 2), hp: extra.hp ?? T.hp, r: T.r, score: T.score,
-    scaleBase: extra.scale || T.scale, hitT: 0,
+    scaleBase: extra.scale || T.scale, hitT: 0, spawnT: 0,
     shotCd: extra.shotCd ?? rand(.4, 1.3), baseF: fSpeed, orbitOf: extra.orbitOf || null,
     orbitA: extra.orbitA || 0, orbitR: extra.orbitR || 0, turned: false,
   });
   return enemies[enemies.length - 1];
 }
-const clampAcross = (v) => horiz() ? clamp(v, -4.4, 4.4) : clamp(v, -8.2, 8.2);
+const clampAcross = (v) => horiz() ? clamp(v, -4.4, 3.7) : clamp(v, -8.2, 8.2);
 function HPattern(key) {
   const E = entryAlong();
   const yc = rand(-2.5, 2.5);
@@ -1105,7 +1120,7 @@ function HPattern(key) {
     case 'minefield': for (let i = 0; i < 4; i++) spawnEnemy('mine', E + i * 1.15, clampAcross(yc + (i - 1.5) * 1.05), 2.15); break;
     case 'sandwich':
       for (let i = 0; i < 3; i++) { spawnEnemy('scout', E + i * .75, 3.5, 3.6, -.6); spawnEnemy('scout', E + i * .75, -3.5, 3.6, .6); } break;
-    case 'skyDive': for (let i = 0; i < 3; i++) spawnEnemy('diver', E + i * 1.05, 4.6 - i * .3, 3.2, -1.9); break;
+    case 'skyDive': for (let i = 0; i < 3; i++) spawnEnemy('diver', E + i * 1.05, 3.9 - i * .3, 3.2, -1.9); break;
     case 'floorRise': for (let i = 0; i < 3; i++) spawnEnemy('riser', E + i * 1.05, -4.6 + i * .3, 2.2, 1.6); break;
     case 'oppositeInterceptors': spawnEnemy('interceptor', E, 3, 5.2, -.7); spawnEnemy('interceptor', E + .6, -3, 5.2, .7); break;
     case 'pincer': spawnEnemy('chaser', E, 3.2, 3.8); spawnEnemy('chaser', E, -3.2, 3.8); spawnEnemy('scout', E + .8, 0, 4.2); break;
@@ -1229,7 +1244,7 @@ function damagePlayer() {
   if (GOD_MODE) return;
   if (game.invuln > 0 || (game.phase !== 'waves' && game.phase !== 'boss')) return;
   if (game.shieldT > 0) { blast(player.position.x, player.position.y, 'cyan', 6); game.invuln = .8; say('SHIELD ABSORBED HIT', .7); return; }
-  game.hp--; game.invuln = 1.5; blast(player.position.x, player.position.y, 'cyan', 12); say('HULL HIT', .8);
+  game.hp--; game.invuln = 2.0; blast(player.position.x, player.position.y, 'cyan', 12); say('HULL HIT', .8);
   if (game.hp <= 0) { player.setEnabled(false); finishLost(); }
 }
 function startBoss(kind) {
@@ -1296,11 +1311,12 @@ function startTransition() {
 // segments recycle ahead, enemies spawn far downrange and close in.
 // Steering is free X/Y inside a corridor above the track slab; shots
 // converge on the camera's aim point so the ship shoots where the
-// reticle sits. Weapons: blaster levels 1-3 (pod upgrades), a charged
-// piercing lance on hold-release, and Fired lock-on homing missiles.
+// reticle sits. Weapons: blaster levels 1-3 (pod upgrades) firing for the
+// whole hold, a charged piercing lance on release (auto-released at full
+// charge if the player keeps holding), and lock-on homing missiles.
 const FWD_BOSS_DIST = 2050; // run-kind boss gate; trench kind uses its def via fwdBossDist()
 const FWD_TYPES = {
-  weaver: { model: 'dart', scale: .85, hp: 6, score: 150, r: .75, own: 5 },
+  weaver: { model: 'dart', scale: .85, hp: 5, score: 150, r: .75, own: 5 },
   kamikaze: { model: 'swarm', scale: .8, hp: 3, score: 120, r: .7, own: 9 },
   gunship: { model: 'splitter', scale: 1.3, hp: 22, score: 450, r: 1.35, own: -6 },
   turret: { model: 'turret', scale: 1, hp: 12, score: 250, r: .95, own: 0 },
@@ -1343,7 +1359,9 @@ function buildForwardWorld() {
   edgeMat.disableLighting = true;
   const gunMat = material('fwdGunmetal', '#12181f');
   gunMat.specularColor = new Color3(.2, .24, .3);
-  fwdMats = { ground: groundMat, dark: darkMat, edge: edgeMat, gun: gunMat };
+  const armorMat = material('fwdArmor', '#4a5a72');
+  armorMat.specularColor = new Color3(.45, .55, .7);
+  fwdMats = { ground: groundMat, dark: darkMat, edge: edgeMat, gun: gunMat, armor: armorMat };
   const SEG_N = 24, SEG_LEN = 13;
   const segments = [];
   for (let i = 0; i < SEG_N; i++) {
@@ -1451,10 +1469,10 @@ function buildTrenchWorld() {
   neonMagenta.disableLighting = true;
   const neonCyan = fwdMats.edge;
   const bMats = ['#0d1019', '#12101c', '#0a1210'].map((base, i) => {
-    const tex = buildingTexture('bldgTex' + i, base, ['#39dfff', '#ff2e88', '#ffb02e', '#bfe9ff', '#7dffb0']);
+    const tex = buildingTexture('bldgTex' + i, base, ['#ffd9a0', '#cfe4ff', '#ffb02e', '#e8f2ff', '#fff3d6']);
     const m = new StandardMaterial('bldgMat' + i, scene);
     m.diffuseTexture = tex; m.emissiveTexture = tex;
-    m.emissiveColor = new Color3(.5, .5, .55);
+    m.emissiveColor = new Color3(.34, .34, .38);
     m.specularColor = new Color3(.2, .22, .3);
     return m;
   });
@@ -1566,7 +1584,7 @@ function buildTurret() {
 // --- trench enemies (procedural, face -Z toward the player) ---
 function buildHexwing(paint = null) {
   const root = new TransformNode('hexwing', scene);
-  const hullMat = paint || fwdMats.gun;
+  const hullMat = paint || fwdMats.armor;
   sphere(root, 'hexCockpit', .62, [0, 0, 0], hullMat, 14);
   sphere(root, 'hexSensor', .2, [0, .05, -.3], mats.red, 8);
   const strut = cylinder(root, 'hexStrut', 2.9, .12, .12, [0, 0, .1], fwdMats.dark, -Math.PI / 2, 8);
@@ -1598,7 +1616,7 @@ function buildRipper() {
 }
 function buildCruiser(paint = null) {
   const root = new TransformNode('cruiser', scene);
-  const hullMat = paint || fwdMats.gun;
+  const hullMat = paint || fwdMats.armor;
   box(root, 'cruiserHull', [1.7, 1.3, 4.4], [0, 0, 0], hullMat);
   const nose = cylinder(root, 'cruiserNose', 1.6, .5, 1.15, [0, 0, -2.9], hullMat, 0, 10);
   nose.rotation.setAll(-Math.PI / 2, 0, 0);
@@ -1634,6 +1652,7 @@ function restoreSideMode() {
   if (blackHoleRig) blackHoleRig.group.setEnabled(false);
   for (const st of stars) st.mesh.setEnabled(true);
   if (fwdCamera) { scene.activeCamera = camera; camera.mode = 1; }
+  document.body.classList.remove('fwd');
   $('fwd-marker').hidden = true;
   scene.fogDensity = .012;
   game.mode = 'side';
@@ -1680,10 +1699,12 @@ function loadForwardLevel(autoStart) {
   player.setEnabled(true);
   fwdRoot.position = vec(0, .4, 0);
   fwdRoot.rotation.setAll(0);
+  fwdRoot.scaling.setAll(1.2);
+  document.body.classList.add('fwd');
   fwdRoot.setEnabled(true);
   scene.activeCamera = fwdCamera;
   fwdCamera.maxZ = 600;
-  scene.fogDensity = fwdKind() === 'trench' ? .0075 : .006;
+  scene.fogDensity = fwdKind() === 'trench' ? .006 : .0045;
   scene.fogColor = Color3.FromHexString(fwdKind() === 'trench' ? '#170a26' : '#04060d');
   const c = levelDef().clearColor;
   scene.clearColor = new Color4(c[0], c[1], c[2], 1);
@@ -1698,7 +1719,7 @@ function loadForwardLevel(autoStart) {
     flags: {}, forkIdx: 0, slalomIdx: 0,
     enemies: [], bolts: [], eBolts: [], missiles: [], eMissiles: [], rings: [], pickups: [], effects: [],
     boss: null, bossPhase: 'cruise', bossT: 0, escortCd: 6, radialCd: 5, fanCd: 7, dyingT: 0, boomCd: 0,
-    spawnT: 1.2, gunshipT: 8, nextRingAt: 110, nextPickAt: 160, pickKind: 0, ringsCleared: 0,
+    spawnT: 1.2, gunshipT: 8, nextRingAt: 90, nextPickAt: 150, pickKind: 0, ringsCleared: 0,
     camPos: vec(0, 2.4, -9.8), segCycle: 0, chargeGlow: null, seenTypes: new Set(),
     xBound: fwdKind() === 'trench' ? 6.5 : 8.5,
     heat: 0, overheat: false, beamActive: false, beamSparkCd: 0, nova: 2, novaUsed: 0, bossDisabledT: 0, rivalRef: null,
@@ -1760,10 +1781,16 @@ function spawnFwd(type, x, y, z, extra = {}) {
   else if (type === 'cruiser') mesh = buildCruiser();
   else { mesh = ship(T.model, T.scale); mesh.rotation.y = -Math.PI / 2; }
   mesh.position = vec(x, y, z);
+  // Downrange threat marker: a red glow that reads at spawn distance and
+  // shrinks away as the target arrives, so threats never pop in unseen.
+  const glowY = (type === 'turret' || type === 'roofturret') ? 1.6 : 0;
+  const glow = sphere(mesh, 'spawnGlow', .5, [0, glowY, 0], mats.flashRed, 8);
+  glow.isPickable = false;
+  glow.setEnabled(false);
   const e = {
-    mesh, type, x, y, z, baseX: x, baseY: y,
+    mesh, type, x, y, z, baseX: x, baseY: y, glow,
     hp: extra.hp ?? T.hp, r: T.r, score: T.score, own: extra.own ?? T.own,
-    vxSide: extra.vx || 0, vySide: 0, disabledT: 0, passed: false,
+    vxSide: extra.vx || 0, vySide: 0, disabledT: 0, passed: false, amp: extra.amp ?? 1.6,
     t: 0, phase: rand(0, Math.PI * 2), shotCd: rand(1.4, 2.6), burst: 0, burstT: 0, hitT: 0,
     head: mesh.metadata?.head || null, scaleBase: T.scale,
   };
@@ -1783,8 +1810,11 @@ function spawnRival(name, kind, hp, score) {
   mesh.scaling.setAll(scale);
   const x = rand(-3, 3);
   mesh.position = vec(x, 1.2, 118);
+  const glow = sphere(mesh, 'spawnGlow', .5, [0, 0, 0], mats.flashRed, 8);
+  glow.isPickable = false;
+  glow.setEnabled(false);
   const e = {
-    mesh, type: 'rival', rivalKind: kind, isRival: true, rivalName: name,
+    mesh, type: 'rival', rivalKind: kind, isRival: true, rivalName: name, glow,
     x, y: 1.2, z: 118, baseX: x, baseY: 1.2,
     hp, maxHp: hp, r: kind === 'cruiser' ? 1.9 : 1.15, score, own: 2,
     t: 0, phase: rand(0, Math.PI * 2), shotCd: 2.2, burst: 0, burstT: 0, hitT: 0,
@@ -1847,6 +1877,7 @@ function killFwdEnemy(e, scored = true) {
     banter(e.rivalName, 'DOWN. TELL THE VOID I SAID HI.', 1.8);
     spawnFwdPickup('weapon', e.x, e.y, Math.max(4, e.z - 2));
   }
+  if (e.type === 'gunship' || e.type === 'cruiser' || e.isRival) fwd.hitStop = Math.max(fwd.hitStop, .07);
   blast3(e.x, e.y, e.z, mats.blastHot, (e.type === 'gunship' || e.type === 'cruiser') ? 20 : 10);
   try { e.mesh.dispose(false, false); } catch { /* gone */ }
   const i = fwd.enemies.indexOf(e);
@@ -1945,7 +1976,7 @@ function startTrenchBoss() {
   for (const b of fwd.eBolts) { try { b.mesh.dispose(false, false); } catch { /* gone */ } }
   fwd.eBolts = [];
   const mesh = new TransformNode('juggernautCore', scene);
-  mesh.position = vec(0, 1.2, 135);
+  mesh.position = vec(0, 1.2, 112);
   const stationMat = new StandardMaterial('juggerHull', scene);
   stationMat.diffuseTexture = fwdMats.ground.diffuseTexture;
   stationMat.diffuseColor = new Color3(.75, .68, .9);
@@ -1990,7 +2021,7 @@ function startTrenchBoss() {
     turrets.push({ mesh: tg, hp: 30, shotCd: rand(1, 2), alive: true, x: 0, y: 0, z: 0, eye });
   }
   fwd.boss = {
-    mesh, x: 0, y: 1.2, z: 135, hp: TRENCH_DEF.bossHp, maxHp: TRENCH_DEF.bossHp,
+    mesh, x: 0, y: 1.2, z: 112, hp: TRENCH_DEF.bossHp, maxHp: TRENCH_DEF.bossHp,
     r: 8.5, t: 0, shotCd: 2.4, turrets, core: port, shieldUp: true, shieldMesh, smokeCd: 0, burst: 0, burstT: 0, mineCd: 8,
   };
   fwd.bossPhase = 'approach';
@@ -2006,7 +2037,7 @@ function startForwardBoss() {
   if (fwdKind() === 'trench') { startTrenchBoss(); return; }
   const mesh = ship('boss', 3.6);
   mesh.rotation.y = -Math.PI / 2;
-  mesh.position = vec(0, 1, 135);
+  mesh.position = vec(0, 1, 112);
   const core = sphere(mesh, 'bossCore', .72, [-2.2, 0, 0], mats.red, 14);
   core.material = mats.red;
   const coreLight = new PointLight('bossCoreLight', vec(-2.8, 0, 0), scene);
@@ -2028,7 +2059,7 @@ function startForwardBoss() {
     turrets.push({ mesh: tg, hp: 24, shotCd: rand(1, 2), alive: true, x: 0, y: 0, z: 0, eye });
   }
   fwd.boss = {
-    mesh, x: 0, y: 1, z: 135, hp: FORWARD_DEF.bossHp, maxHp: FORWARD_DEF.bossHp,
+    mesh, x: 0, y: 1, z: 112, hp: FORWARD_DEF.bossHp, maxHp: FORWARD_DEF.bossHp,
     r: 5, t: 0, shotCd: 2.2, turrets, core, smokeCd: 0,
   };
   fwd.bossPhase = 'approach';
@@ -2133,11 +2164,11 @@ function forwardGates(s) {
 function forwardSpawnerTail(s) {
   const d = fwd.dist;
   if (d >= fwd.nextRingAt && d < fwdBossDist() - 120) {
-    fwd.nextRingAt = d + rand(170, 240);
+    fwd.nextRingAt = d + rand(150, 210);
     spawnFwdRing(rand(-4.5, 4.5), rand(-1.8, 3.4), 120);
   }
   if (d >= fwd.nextPickAt && d < fwdBossDist() - 120) {
-    fwd.nextPickAt = d + rand(260, 340);
+    fwd.nextPickAt = d + rand(210, 270);
     fwd.pickKind++;
     const type = game.hp === 1 ? 'repair' : (fwdKind() === 'trench' && fwd.pickKind % 4 === 0) ? 'nova' : fwd.pickKind % 3 === 0 ? 'missile' : fwd.pickKind % 3 === 1 ? 'weapon' : (game.hp < 3 ? 'repair' : 'missile');
     spawnFwdPickup(type, rand(-5, 5), rand(-1.5, 3), 118);
@@ -2163,11 +2194,11 @@ function trenchSpawner(s) {
       fwd.spawnT = 3;
       if (Math.random() < .4) spawnFwd('mine', rand(-6, 6), rand(-2, 3.5), 118);
     } else if (d < 260) {
-      fwd.spawnT = 2.4;
+      fwd.spawnT = 2.0;
       spawnFwd('hexwing', clamp(p.x - 2.5, -7, 7), clamp(p.y, -3, 4.4), 118, { vx: 5 });
       spawnFwd('hexwing', clamp(p.x + 2.5, -7, 7), clamp(p.y + .5, -3, 4.4), 122, { vx: -5 });
     } else if (d < 700) {
-      fwd.spawnT = rand(1.6, 2.2);
+      fwd.spawnT = rand(1.3, 1.8);
       const roll = Math.random();
       if (roll < .45) {
         for (let i = 0; i < 3; i++) spawnFwd('ripper', rand(-5, 5), rand(-2.6, .5), 118 + i * 2.5);
@@ -2190,7 +2221,7 @@ function trenchSpawner(s) {
       const dir = Math.random() < .5 ? -1 : 1;
       for (let i = 0; i < 3; i++) spawnFwd('hexwing', -dir * 6.5, rand(-1.5, 3.6), 118 + i * 3, { vx: dir * 6 });
     } else {
-      fwd.spawnT = rand(1.3, 1.9);
+      fwd.spawnT = rand(1.1, 1.6);
       const roll = Math.random();
       if (roll < .35) spawnFwd('cruiser', rand(-4, 4), rand(0, 3), 122);
       else if (roll < .6) {
@@ -2383,15 +2414,15 @@ function updateForwardPlayer(s) {
   const inCruise = fwd.bossPhase === 'cruise';
   // Shared boost/brake meter (Star Fox tension): drains while either is
   // active, locks out at empty until it refills past 35.
-  if (inCruise && boostHeld && !brakeHeld && !fwd.boostLock) fwd.boostMeter = Math.max(0, fwd.boostMeter - 14 * s);
+  if (inCruise && boostHeld && !brakeHeld && !fwd.boostLock) fwd.boostMeter = Math.max(0, fwd.boostMeter - 11 * s);
   else if (inCruise && brakeHeld && !boostHeld && !fwd.boostLock) fwd.boostMeter = Math.max(0, fwd.boostMeter - 10 * s);
-  else fwd.boostMeter = Math.min(100, fwd.boostMeter + 18 * s);
+  else fwd.boostMeter = Math.min(100, fwd.boostMeter + 24 * s);
   if (fwd.boostMeter <= 0) fwd.boostLock = true;
   if (fwd.boostLock && fwd.boostMeter >= 35) fwd.boostLock = false;
   const boosting = boostHeld && inCruise && !fwd.boostLock && fwd.boostMeter > 0;
   const braking = brakeHeld && inCruise && !fwd.boostLock && fwd.boostMeter > 0;
   fwd.boosting = boosting; fwd.braking = braking;
-  const cruiseTarget = fwd.bossPhase === 'cruise' ? (boosting ? 26 : braking ? 7 : 15) : 0;
+  const cruiseTarget = fwd.bossPhase === 'cruise' ? (boosting ? 29 : braking ? 6 : 15) : 0;
   fwd.speed += (cruiseTarget - fwd.speed) * Math.min(1, (boosting ? .8 : 1.6) * s);
   if (fwd.bossPhase === 'cruise') fwd.dist += fwd.speed * s;
   // Barrel roll: double-tap left/right.
@@ -2430,24 +2461,31 @@ function updateForwardPlayer(s) {
   let wantCharge = false, wantBeam = false;
   if (isTrench) {
     // Trench loadout replaces the lance with a held ion beam + heat cycle.
-    wantBeam = held && !game.autoFire && fwd.fireHeldT >= .5 && !fwd.overheat && fwd.bossPhase !== 'dying';
-    fwd.charge = wantBeam ? clamp((fwd.fireHeldT - .5) / .5, 0, 1) : 0;
+    wantBeam = held && !game.autoFire && fwd.fireHeldT >= .35 && !fwd.overheat && fwd.bossPhase !== 'dying';
+    fwd.charge = wantBeam ? clamp((fwd.fireHeldT - .35) / .5, 0, 1) : 0;
     if (wantBeam) banter('PIXEL', 'ION BEAM — HOLD TO BURN, WATCH THE HEAT', 1.2, 'beam1');
     if (wantBeam) {
-      fwd.heat = Math.min(100, fwd.heat + 42 * s);
+      fwd.heat = Math.min(100, fwd.heat + 30 * s);
       if (fwd.heat >= 100) { fwd.overheat = true; banter('PIXEL', 'BEAM OVERHEATED!', 1); }
     } else {
-      fwd.heat = Math.max(0, fwd.heat - (held ? 6 : 34) * s);
-      if (fwd.overheat && fwd.heat < 25) fwd.overheat = false;
+      fwd.heat = Math.max(0, fwd.heat - (held ? 22 : 38) * s);
+      if (fwd.overheat && fwd.heat < 35) fwd.overheat = false;
     }
     fwd.beamActive = wantBeam;
     fwdBeam.setEnabled(wantBeam);
     if (wantBeam) fwdBeamTick(s);
   } else {
-    wantCharge = held && !game.autoFire && fwd.fireHeldT >= .65 && fwd.bossPhase !== 'dying';
+    wantCharge = held && !game.autoFire && fwd.fireHeldT >= .5 && fwd.bossPhase !== 'dying';
     if (!held && fwd.fireWas && fwd.charging) fwdReleaseCharged();
-    if (wantCharge) banter('DOC', 'CHARGING — RELEASE TO FIRE THE LANCE!', 1.2, 'charge1');
-    fwd.charge = wantCharge ? clamp((fwd.fireHeldT - .65) / .5, 0, 1) : 0;
+    // Holding fire must never stop shooting: at full charge the lance
+    // auto-releases and the charge cycle restarts while the blaster
+    // keeps firing underneath (see the weapon gate below).
+    if (wantCharge && fwd.fireHeldT >= 1.0 && (game.phase === 'waves' || game.phase === 'boss')) {
+      fwdReleaseCharged();
+      fwd.fireHeldT = .3;
+    }
+    if (wantCharge) banter('DOC', 'CHARGING — RELEASE OR KEEP HOLDING TO FIRE THE LANCE!', 1.2, 'charge1');
+    fwd.charge = wantCharge ? clamp((fwd.fireHeldT - .5) / .5, 0, 1) : 0;
     fwd.chargeGlow.setEnabled(wantCharge);
     if (wantCharge) fwd.chargeGlow.scaling.setAll(.5 + fwd.charge * 2.1 + Math.sin(fwd.time * 22) * .12);
     fwd.beamActive = false;
@@ -2455,7 +2493,7 @@ function updateForwardPlayer(s) {
   fwd.charging = wantCharge || wantBeam;
   fwd.fireWas = held;
   fwd.fireCd -= s; fwd.missileCd -= s;
-  if (held && !fwd.charging && !fwd.beamActive && fwd.fireCd <= 0 && (game.phase === 'waves' || game.phase === 'boss')) {
+  if (held && !fwd.beamActive && fwd.fireCd <= 0 && (game.phase === 'waves' || game.phase === 'boss')) {
     fwdShootBlaster(s);
     fwd.fireCd = .14;
   }
@@ -2496,8 +2534,8 @@ function updateForwardPlayer(s) {
   if (novaHeld && !fwd.novaWas && isTrench && (game.phase === 'waves' || game.phase === 'boss')) fwdFireNova();
   fwd.novaWas = novaHeld;
   // Camera chase with a little lag + boost FOV kick + shake decay.
-  const desired = vec(p.x * .7, p.y * .65 + 2.0, -9.8);
-  const camK = Math.min(1, 7 * s);
+  const desired = vec(p.x * .8, p.y * .85 + 1.85, -9.8);
+  const camK = Math.min(1, 11 * s);
   fwd.camPos.x += (desired.x - fwd.camPos.x) * camK;
   fwd.camPos.y += (desired.y - fwd.camPos.y) * camK;
   fwd.camPos.z += (desired.z - fwd.camPos.z) * camK;
@@ -2507,7 +2545,7 @@ function updateForwardPlayer(s) {
   fwdCamera.position.x += (Math.random() - .5) * sh * .35;
   fwdCamera.position.y += (Math.random() - .5) * sh * .35;
   fwdCamera.setTarget(vec(p.x * .88, p.y * .88 + .55, 24));
-  const targetFov = 1.0 + (boosting ? .16 : 0) + fwd.speed / 26 * .05;
+  const targetFov = 1.0 + (boosting ? .22 : 0) + fwd.speed / 29 * .05;
   fwdCamera.fov += (targetFov - fwdCamera.fov) * Math.min(1, 5 * s);
   updateFwdMarker();
   // Hero dressing echoes of the side update.
@@ -2519,7 +2557,10 @@ function updateForwardPlayer(s) {
   player.metadata?.flames?.forEach((fl, i) => { fl.scaling.y = (boosting ? 2.4 : 1) + Math.sin(fwd.time * 39 + i) * .17; });
   if (game.shieldT > 0) { game.shieldT -= s; shieldBubble.setEnabled(true); shieldBubble.rotation.y += s * .8; }
   else shieldBubble.setEnabled(false);
-  if (game.invuln > 0) { game.invuln -= s; if (game.shieldT <= 0) player.setEnabled(Math.floor(game.invuln * 12) % 2 === 0); }
+  // Invulnerability pulses the hull scale instead of blinking the ship
+  // off: the player must always be able to see their ship and hurtbox.
+  if (game.invuln > 0) { game.invuln -= s; if (game.shieldT <= 0) { player.setEnabled(true); player.scaling.setAll(Math.floor(game.invuln * 10) % 2 === 0 ? 1.07 : .93); } }
+  else if (player.scaling.x !== 1) player.scaling.setAll(1);
   else player.setEnabled(true);
 }
 function scrollForwardWorld(s, speedMul = 1) {
@@ -2548,6 +2589,7 @@ function scrollForwardWorld(s, speedMul = 1) {
       w.position.x = rand(-16, 16);
       if (Math.abs(w.position.x) < 3.2) w.position.x += 6;
       w.position.y = rand(-3.5, 7);
+      w.scaling.z = clamp(fwd.speed / 13, .7, 2.3);
     }
   }
 }
@@ -2570,21 +2612,21 @@ function forwardSpawner(s) {
     if (d < 260) {
       // Opening minute (Corneria rules): targets fly the player's line so
       // the first shots always connect and teach aim/roll.
-      fwd.spawnT = 2.6;
+      fwd.spawnT = 2.0;
       for (let i = -1; i <= 1; i++) spawnFwd('weaver', clamp(p.x + i * 1.7, -8, 8), clamp(p.y + (i === 0 ? 0 : .6), -3, 4.4), 118 + Math.abs(i) * 3);
     } else if (inBelt) {
-      fwd.spawnT = 1.15;
+      fwd.spawnT = .95;
       for (let i = 0; i < 3; i++) spawnFwd('mine', rand(-7.5, 7.5), rand(-2.8, 4.4), 118 + i * 2.2);
       if (Math.random() < .35) spawnFwd('weaver', rand(-6, 6), rand(-2, 4), 124);
     } else if (inAlley) {
-      fwd.spawnT = 2.1;
+      fwd.spawnT = 1.7;
       spawnFwd('turret', -8.6, -4.6, 118);
       spawnFwd('turret', 8.6, -4.6, 118);
     } else if (inRush) {
-      fwd.spawnT = 2.3;
-      for (let i = 0; i < 3; i++) spawnFwd('kamikaze', rand(-6.5, 6.5), rand(-2.2, 4.2), 118 + i * 2.5);
+      fwd.spawnT = 1.7;
+      for (let i = 0; i < 4; i++) spawnFwd('kamikaze', rand(-6.5, 6.5), rand(-2.2, 4.2), 118 + i * 2.5);
     } else {
-    fwd.spawnT = d < 350 ? 2.3 : rand(1.5, 2.1);
+    fwd.spawnT = d < 350 ? 1.9 : rand(1.15, 1.7);
     const roll = Math.random();
     if (d < 350) {
       const n = 2 + (Math.random() < .5 ? 1 : 0);
@@ -2598,6 +2640,13 @@ function forwardSpawner(s) {
       if (Math.random() < .5) spawnFwd('kamikaze', rand(-6, 6), rand(-2, 4), 124);
     } else if (roll < .62) {
       for (let i = 0; i < 3; i++) spawnFwd('mine', rand(-7, 7), rand(-2.6, 4.2), 118 + i * 2.5);
+    } else if (Math.random() < .45) {
+      // Crossfire pair: wide-sine weavers sweep the whole lane from
+      // opposite edges, so the player tracks moving crossing targets.
+      const cy = rand(-1.5, 3.2);
+      spawnFwd('weaver', -6.5, cy, 118, { amp: 6.5 });
+      spawnFwd('weaver', 6.5, cy + rand(1, 2.2), 122, { amp: 6.5 });
+      if (d > 600) spawnFwd('kamikaze', rand(-7, 7), rand(-2, 4), 127);
     } else {
       const bx = rand(-5, 5), by = rand(-2, 3.6);
       spawnFwd('weaver', bx, by, 118);
@@ -2703,7 +2752,7 @@ function updateFwdEnemies(s) {
         spawnFwd('hexwing', e.x + 3, e.y + 1, e.z + 3, { vx: 5 });
       }
     } else if (e.type === 'weaver') {
-      e.x = e.baseX + Math.sin(e.t * 2 + e.phase) * 1.6;
+      e.x = e.baseX + Math.sin(e.t * 2 + e.phase) * (e.amp || 1.6);
       e.y = e.baseY + Math.sin(e.t * 3.1 + e.phase) * .5;
       e.mesh.rotation.z = Math.cos(e.t * 2 + e.phase) * .35;
     } else if (e.type === 'kamikaze') {
@@ -2722,6 +2771,11 @@ function updateFwdEnemies(s) {
       e.mesh.rotation.x += s * .8; e.mesh.rotation.y += s * .55;
     }
     e.mesh.position.set(e.x, e.y, e.z);
+    if (e.glow) {
+      const g = clamp((e.z - 48) / 55, 0, 1);
+      e.glow.setEnabled(g > .03);
+      if (g > .03) e.glow.scaling.setAll(.7 + g * 1.7);
+    }
     if (e.hitT > 0) {
       e.hitT -= s;
       e.mesh.scaling.setAll(e.scaleBase * (1 + .09 * Math.max(0, e.hitT / .12)));
@@ -2983,6 +3037,7 @@ function updateFwdRingsPickups(s) {
     if (pz > 0 && r.z <= 0 && game.phase !== 'ready') {
       if (Math.hypot(p.x - r.x, p.y - r.y) < 1.7) {
         fwd.ringsCleared++;
+        bumpChain(1);
         game.score += 250;
         if (r.tag === 'slalom') {
           fwd.slalom++;
@@ -2990,7 +3045,7 @@ function updateFwdRingsPickups(s) {
         }
         blast3(r.x, r.y, 0, mats.blastCyan, 8, 2);
         if (fwd.ringsCleared % 3 === 0 && game.hp < 3) { game.hp++; say('RING HULL REPAIR', 1.1); }
-        else if (fwd.ringsCleared % 3 === 0) { game.score += 250; say('RING BONUS', .9); }
+        else if (fwd.ringsCleared % 3 === 0) { game.score += 500; say('RING BONUS +500', .9); }
         else say('RING +250', .7);
         gone = true;
       }
@@ -3060,7 +3115,7 @@ function updateTrenchBoss(s) {
   if (fwd.bossDisabledT > 0) fwd.bossDisabledT -= s;
   const dis = fwd.bossDisabledT > 0;
   if (fwd.bossPhase === 'approach') {
-    b.z = Math.max(46, b.z - 11 * s);
+    b.z = Math.max(46, b.z - 15 * s);
     b.x = Math.sin(b.t * .6) * 1.5;
     b.y = 1.2 + Math.sin(b.t * .8) * .7;
     if (b.z <= 46.5) { fwd.bossPhase = 'fight'; say('JUGGERNAUT CORE ENGAGED', 1.6); banter('HAVOC', 'ARENA RULES: SHIFT = FAST STRAFE, B = FINE AIM', 2, 'arena'); }
@@ -3158,7 +3213,7 @@ function updateForwardBoss(s) {
   b.t += s;
   const p = fwdRoot.position;
   if (fwd.bossPhase === 'approach') {
-    b.z = Math.max(40, b.z - 11 * s);
+    b.z = Math.max(40, b.z - 15 * s);
     b.x = Math.sin(b.t * .7) * 2;
     b.y = 1 + Math.sin(b.t * .9) * .8;
     if (b.z <= 40.5) { fwd.bossPhase = 'fight'; say('GORVATH ENGAGED', 1.6); banter('HAVOC', 'ARENA RULES: SHIFT = FAST STRAFE, B = FINE AIM', 2, 'arena'); }
@@ -3397,7 +3452,7 @@ function update(dt) {
     player.position.y += dy * speed * s;
     if (horiz()) {
       player.position.x = clamp(player.position.x, -7.55, 6.6);
-      player.position.y = clamp(player.position.y, -4.35, 4.35);
+      player.position.y = clamp(player.position.y, -4.35, 3.6);
       player.rotation.z += (clamp(dy * .15, -.16, .16) - player.rotation.z) * Math.min(1, 12 * s);
     } else {
       player.position.x = clamp(player.position.x, -8.1, 8.1);
@@ -3428,7 +3483,10 @@ function update(dt) {
   }
   if (game.shieldT > 0) { game.shieldT -= s; shieldBubble.setEnabled(true); shieldBubble.rotation.y += s * .8; }
   else shieldBubble.setEnabled(false);
-  if (game.invuln > 0) { game.invuln -= s; if (game.shieldT <= 0) player.setEnabled(Math.floor(game.invuln * 12) % 2 === 0); }
+  // Invulnerability pulses the hull scale instead of blinking the ship
+  // off: the player must always be able to see their ship and hurtbox.
+  if (game.invuln > 0) { game.invuln -= s; if (game.shieldT <= 0) { player.setEnabled(true); player.scaling.setAll(Math.floor(game.invuln * 10) % 2 === 0 ? 1.07 : .93); } }
+  else if (player.scaling.x !== 1) player.scaling.setAll(1);
   else player.setEnabled(true);
   game.fireCd -= s;
   if (game.phase !== 'transition' && (keys.has('Space') || input.fire || game.autoFire)) shoot();
@@ -3530,10 +3588,12 @@ function update(dt) {
       }
     }
     e.mesh.position.x = e.x; e.mesh.position.y = e.y;
+    e.spawnT += s;
+    const ramp = Math.min(1, e.spawnT / .35);
     if (e.hitT > 0) {
       e.hitT -= s;
-      e.mesh.scaling.setAll(e.scaleBase * (1 + .08 * Math.max(0, e.hitT / .12)));
-    } else if (e.mesh.scaling.x !== e.scaleBase) e.mesh.scaling.setAll(e.scaleBase);
+      e.mesh.scaling.setAll(e.scaleBase * ramp * (1 + .08 * Math.max(0, e.hitT / .12)));
+    } else if (e.mesh.scaling.x !== e.scaleBase * ramp) e.mesh.scaling.setAll(e.scaleBase * ramp);
     if (e.type === 'asteroid') { e.mesh.rotation.x += s * .7; e.mesh.rotation.y += s * .5; }
     if (e.type === 'mine') { e.mesh.rotation.z += s * 1.2; e.mesh.scaling.setAll(TYPES.mine.scale * (1 + Math.sin(e.t * 4) * .05)); }
     if (e.type === 'orbiter') e.mesh.rotation.z += s * .35;
@@ -3692,8 +3752,8 @@ function updateHud() {
     $('side-phase').textContent = phaseLabel;
     $('auto-toggle').querySelector('span').textContent = game.autoFire ? 'ON' : 'OFF';
     $('autofire-copy').textContent = fwd ? (fwdKind() === 'trench'
-      ? `TORPEDOES ${fwd.ammo} · HEAT ${Math.round(fwd.heat)}% · NOVA ${fwd.nova} · RINGS ${fwd.ringsCleared}${fwd.chain >= 3 ? ` · CHAIN x${fwd.chain}` : ''}`
-      : `MISSILES ${fwd.ammo} · SPEED ${Math.round(fwd.speed)} · BOOST ${Math.round(fwd.boostMeter)}% · RINGS ${fwd.ringsCleared}${fwd.chain >= 3 ? ` · CHAIN x${fwd.chain}` : ''}`) : '';
+      ? `TORPEDOES ${fwd.ammo} · HEAT ${Math.round(fwd.heat)}% · NOVA ${fwd.nova} · RINGS ${fwd.ringsCleared}${fwd.chain >= 3 ? ` · CHAIN ${fwd.chain} x${chainMult().toFixed(1)}` : ''}`
+      : `MISSILES ${fwd.ammo} · SPEED ${Math.round(fwd.speed)} · BOOST ${Math.round(fwd.boostMeter)}% · RINGS ${fwd.ringsCleared}${fwd.chain >= 3 ? ` · CHAIN ${fwd.chain} x${chainMult().toFixed(1)}` : ''}`) : '';
     $('flight-mode').textContent = 'FORWARD FLIGHT';
     const ret = $('fwd-reticle');
     ret.hidden = false;
@@ -3790,7 +3850,7 @@ async function init() {
       sparkHot: material('hit-spark-hot', '#ffc98a', '#ff9a3c'),
       orange: material('hot-orange', '#ffb477', '#ff7040'), gold: material('pickup-gold', '#f9db81', '#e4ab27'),
       green: material('repair-green', '#8df8bb', '#3af49c'),
-      rock: material('asteroid-rock', '#4c6380'), canyonRock: material('canyon-rock-detail', '#2e2620'), wallEdge: material('wall-edge-light', '#7a3c14', '#a34e18'), mine: material('armed-mine', '#5c4568', '#ae3055'),
+      rock: material('asteroid-rock', '#4c6380'), canyonRock: material('canyon-rock-detail', '#2e2620'), wallEdge: material('wall-edge-light', '#9fc6d8', '#cfe9f5'), mine: material('armed-mine', '#5c4568', '#ae3055'),
       shieldBubble: material('shield-bubble', '#76eeff', '#76eeff', .2),
       blastHot: material('blast-hot', '#ff9a4d', '#6e2806'), blastCyan: material('blast-cyan', '#7df3ff', '#0d3d4a'),
       hitbox: (() => { const m = material('hitbox-debug', '#ffe14d', '#ffe14d'); m.wireframe = true; m.disableLighting = true; return m; })(),

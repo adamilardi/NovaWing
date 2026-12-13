@@ -50,8 +50,10 @@ On touch devices, use the left stick and the Fire, Boost, and Pause buttons.
   end, **Gorvath the Hollow Carrier** (300 HP) hovers ahead weaving —
   aimed volleys, destructible side turrets, radial cone barrages and
   homing missile fans below half hull, plus drone escorts. Forward
-  weapons: the pod-leveled blaster (single → twin → fan), a charged
-  piercing lance (hold Space past 0.5s, release to fire, 6 damage), and
+  weapons: the pod-leveled blaster (single → twin → fan, firing for the
+  whole hold), a charged piercing lance (hold Space past 0.5s, release to
+  fire, 6 damage — or just keep holding and it auto-releases at full charge
+  while the blaster keeps firing), and
   multi-lock homing missiles (hold **F** to chain gold locks onto up to
   four targets, release to fire the staggered volley; ammo-fed). Double-tap
   A/D for a barrel roll — enemy bolts that reach you mid-roll are
@@ -63,7 +65,12 @@ On touch devices, use the left stick and the Fire, Boost, and Pause buttons.
   events break the run into acts — a teaching opening on your own line, a
   three-ring slalom (+500 clean), choice-gate forks (missiles left,
   weapon pod right), an asteroid belt, a turret alley, and a kamikaze
-  rush — with wingman callouts teaching mechanics in fiction. Turret eyes
+  rush — with wingman callouts teaching mechanics in fiction. Crossfire
+  weaver pairs sweep the lane from opposite edges, rings feed the kill
+  chain, and every third ring pays a +500 bonus (or repairs the hull).
+  Downrange threats carry a red spawn glow that fades as they arrive, so
+  nothing pops in unseen, and the camera follows dives tightly enough to
+  keep the ship framed at the lane edges. Turret eyes
   flare before they fire; Gorvath's glowing core takes +50% damage. The
   clear banner awards a BRONZE/SILVER/GOLD medal by score for replay
   chasing. Bolts converge on the aim point 46m ahead (watch the center

@@ -40,7 +40,7 @@ const game = new Phaser.Game(config);
 
 // Mirror of the package.json version (the browser bundle cannot require it);
 // tests/version-truth.test.cjs fails the suite on drift.
-const GAME_VERSION = '1.2.1';
+const GAME_VERSION = '1.3.0';
 // Level catalog lives in levels.js (loaded before this file). Campaign length is
 // live via getTotalLevels() — do not freeze TOTAL_LEVELS for victory/clamps.
 const LEVEL_DURATION_MS = (typeof window !== 'undefined' && window.NovaWingLevels
@@ -929,6 +929,16 @@ function createCombatTextures(scene) {
     bolt.fillTriangle(6, 6, 11, 2, 16, 6);
     bolt.fillTriangle(6, 6, 11, 10, 16, 6);
     bolt.generateTexture('enemyBullet', 22, 12);
+    bolt.clear();
+    bolt.fillStyle(0x290913, 1);
+    bolt.fillCircle(9, 9, 9);
+    bolt.lineStyle(2, 0xff5476, 1);
+    bolt.strokeCircle(9, 9, 7);
+    bolt.fillStyle(0xffc978, 1);
+    bolt.fillCircle(9, 9, 4.5);
+    bolt.fillStyle(0xfff3d6, 1);
+    bolt.fillCircle(9, 9, 2.5);
+    bolt.generateTexture('tideSeeker', 18, 18);
     bolt.destroy();
 
     const missileGfx = scene.add.graphics();
@@ -2325,6 +2335,7 @@ function destroyEnemy(enemy, options = {}) {
 
     if (shouldSplit) {
         spawnSplitterDrones.call(this, enemyX, enemyY);
+        triggerHitStop(this, 55);
     }
 }
 
@@ -2945,6 +2956,7 @@ function applyBombPowerup(scene, x, y) {
     showFloatingText(scene, x, y - 24, 'BOMB', POWERUP_TYPES.bomb.color);
     sfx.bomb(x);
     detonateScreenBomb(scene, x, y);
+    triggerHitStop(scene, 75);
 }
 
 function awardPowerupScore(scene, x, y, amount) {
@@ -5350,7 +5362,7 @@ function spawnScheduledTerrain() {
                 vertical ? -110 - (block.along || 0) : block.cross,
                 vertical ? block.breadth : block.length,
                 vertical ? block.length : block.breadth,
-                { texture: block.texture, vertical, artVariant: block.artVariant });
+                { texture: block.texture, vertical, artVariant: block.artVariant, litEdge: block.litEdge });
         });
         if (event.cue) showFloatingText(this, 400, 208, event.cue, '#8bdfff', { screenSpace: true });
         if (event.escort) {
@@ -6506,7 +6518,7 @@ function updateExpansionBoss(time, frameDelta) {
         if (plan.lanes) plan.lanes.forEach(cross => {
             const vertical = plan.kind === 'sigilLanes' || plan.kind === 'eruptionColumns'
                 || plan.kind === 'flareLance' || plan.kind === 'gateDischarge';
-            const loud = plan.kind === 'gateDischarge';
+            const loud = plan.kind === 'gateDischarge' || plan.kind === 'tideResonance';
             const warning = segmentScope.own(this.add.rectangle(vertical ? cross : 400,
                 vertical ? 300 : cross, vertical ? plan.thickness : 800,
                 vertical ? 580 : plan.thickness, spec.color, loud ? 0.32 : 0.16).setDepth(5));
@@ -6529,7 +6541,7 @@ function updateExpansionBoss(time, frameDelta) {
             ring.setStrokeStyle(2, spec.color, 0.9);
             ring.isBloomTelegraph = true;
             ring.combatTelegraph = { kind: 'mote', x: mote.x, y: mote.y, r: mote.r,
-                activatesAt: action.activatesAt, endsAt: action.endsAt };
+                activatesAt: action.activatesAt + mote.fuseMs, endsAt: action.activatesAt + mote.fuseMs };
             target.encounterWarnings.push(ring);
         });
         sfx.laserWarn(target.x);
@@ -6589,16 +6601,15 @@ function detonateTideMote(target, mote) {
     for (let i = 0; i < count; i++) {
         if (enemyBullets.getChildren().filter(b => b.active).length >= 100) return;
         const angle = (i / count) * Math.PI * 2 + Math.PI / 6;
-        const orb = enemyBullets.get(mote.x, mote.y, 'enemyBullet');
+        const orb = enemyBullets.get(mote.x, mote.y, 'tideSeeker');
         if (!orb) return;
-        orb.setTexture('enemyBullet');
+        orb.setTexture('tideSeeker');
         activateSprite(orb, mote.x, mote.y);
         orb.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
         faceHostileRound(orb, Math.cos(angle), Math.sin(angle));
         orb.setDepth(2);
-        orb.setScale(1.15);
         orb.body.setSize(orb.width * 0.7, orb.height * 0.7, true);
-        orb.tideSeeker = { t0: now, steerMs: 2200, turn: 2.6 };
+        orb.tideSeeker = { t0: now, steerMs: 1450, turn: 1.65 };
     }
 }
 
@@ -6635,7 +6646,8 @@ function fireExpansionBossAttack(target, plan, endsAt) {
                 laser.body.setSize(laser.width, laser.height, true);
                 const sweep = plan.kind === 'flareLance' && Array.isArray(plan.sweepVx)
                     ? Number(plan.sweepVx[laneIndex]) : 0;
-                laser.setVelocity(Number.isFinite(sweep) ? sweep : 0, 0).setDepth(5).setTint(spec.color);
+                laser.setVelocity(Number.isFinite(sweep) ? sweep : 0, 0).setDepth(5);
+                if (plan.kind !== 'tideResonance') laser.setTint(spec.color);
                 laser.isBossLaser = true;
                 laser.combatExpiresAt = endsAt;
                 laser.nextHitEffectAt = 0;
@@ -6682,7 +6694,7 @@ function fireExpansionBossAttack(target, plan, endsAt) {
         sfx.missile(target.x);
     } else if (plan.angles && plan.bursts) {
         for (let burst = 0; burst < plan.bursts; burst++) {
-            segmentScope.delay(this, burst * 240, () => {
+            segmentScope.delay(this, (plan.volleyDelayMs || 0) + burst * 240, () => {
                 plan.angles.forEach((angle, i) => spawnExpansionBossMissile.call(this,
                     target, angle + (burst - 1) * 5, plan.speed, bossMissileColor(target, spec.color),
                     Number.isFinite(plan.batteryOffset) ? plan.batteryOffset : i % 2 ? 32 : -32));
@@ -6808,6 +6820,7 @@ function updateBossPhase() {
     const color = bossPhase === 2 ? '#ffcc55' : '#ff6677';
     showFloatingText(this, 400, 134, message, color, { screenSpace: true, risePx: 0 });
     sfx.bossPhase(bossPhase, boss ? boss.x : 650);
+    triggerHitStop(this, 65);
     flashVignette(this, bossPhase === 2 ? 0xffcc55 : 0xff6677, 0.35);
 
     if (boss && boss.active) {
@@ -7360,7 +7373,8 @@ function completeLevel() {
         holdLevelResult(scene, sessionGen, revealMs, () => {
             if (levelEnded || victoryPending) return;
             musicDirector.stop();
-            sfx.victory();
+            if (sfx.levelClear) sfx.levelClear(clearedLevel);
+            else sfx.victory();
             endLevel.call(scene, 'LEVEL ' + clearedLevel + ' CLEAR', '#55ffaa', {
                 continueToNext: true,
                 completed: true,
@@ -7381,6 +7395,7 @@ function completeLevel() {
         holdLevelResult(scene, sessionGen, revealMs, () => {
             if (levelEnded) return;
             levelTransitioning = false;
+            if (sfx.levelClear) sfx.levelClear(clearedLevel);
             endLevel.call(scene, validationTestingLevel ? 'VALIDATION STAGE CLEAR' : 'BONUS STAGE CLEAR', '#55ffaa', {
                 completed: true, completionTimeMs: levelTimeMs, skipLeaderboard: true
             });
@@ -7842,7 +7857,8 @@ function enterTransition(scene, segDef) {
     syncLevelMusic('transition');
     showFloatingText(scene, 400, 140, 'REALITY SHEAR', '#cc88ff', { screenSpace: true });
     flashVignette(scene, 0x8866ff, 0.55);
-    if (sfx && sfx.warning) sfx.warning();
+    if (sfx && sfx.shear) sfx.shear();
+    else if (sfx && sfx.warning) sfx.warning();
     if (scene.cameras && scene.cameras.main) {
         scene.cameras.main.shake(280, 0.006);
     }
@@ -8372,6 +8388,24 @@ function applyPlaytestClock(scene) {
     if (scene.tweens) scene.tweens.timeScale = scale;
 }
 
+let hitStopToken = 0;
+
+// Brief sim-time freeze on the loudest beats (splitter break, boss phase,
+// bomb). Composes with the playtest clock: scales multiply, and the restore
+// path re-applies the playtest clock instead of assuming scale 1.
+function triggerHitStop(scene, ms) {
+    if (!scene || gamePaused || openingActive || levelEnded || victoryPending || levelTransitioning) return;
+    const token = ++hitStopToken;
+    const scale = Math.max(0.01, getPlaytestTimeScale() * 0.06);
+    if (scene.physics && scene.physics.world) scene.physics.world.timeScale = 1 / scale;
+    if (scene.time) scene.time.timeScale = scale;
+    if (scene.tweens) scene.tweens.timeScale = scale;
+    setTimeout(() => {
+        if (token !== hitStopToken) return;
+        applyPlaytestClock(scene);
+    }, Math.max(30, ms || 60));
+}
+
 function playtestStepSeconds(frameDelta, minDt, maxDt) {
     const scale = getPlaytestTimeScale();
     const realMs = (Number.isFinite(frameDelta) ? frameDelta : 16.67) / scale;
@@ -8509,14 +8543,13 @@ function fireEnemyTideShot(enemy, time) {
     const fire = getEnemyFireVector(enemy);
     const shot = enemyBullets.get(fire.x, fire.y);
     if (!shot) return false;
-    shot.setTexture('enemyBullet');
+    shot.setTexture('tideSeeker');
     activateSprite(shot, fire.x, fire.y);
     shot.setVelocity(fire.vx, fire.vy);
     faceHostileRound(shot, fire.vx, fire.vy);
     shot.setDepth(2);
-    shot.setScale(1.15);
     shot.body.setSize(shot.width * 0.7, shot.height * 0.7, true);
-    shot.tideSeeker = { t0: time, steerMs: 2400, turn: 3.2 };
+    shot.tideSeeker = { t0: time, steerMs: 1750, turn: 1.9 };
     sfx.enemyShoot(enemy.x);
     return true;
 }
@@ -12575,12 +12608,13 @@ function drawBackgroundLayers(scene, frameDelta, time) {
     // Expansion environments have moving distant wreckage, separate from solid terrain.
     // Canopy Run is a daylight jungle: hull scraps read as gray stamps on the sky.
     if (currentLevel >= 4 && getBackgroundTheme(currentLevel) !== 'canopy') {
+        const isNeonReef = currentLevelArt.background === 'neonReef';
         if (!scene.environmentProps || scene.environmentPropsLevel !== currentLevel) {
             (scene.environmentProps || []).forEach(prop => prop.destroy());
             scene.environmentPropsLevel = currentLevel;
             const key = currentLevel === 5 ? 'mineralRock' : currentLevel === 9 ? 'abyssalRib'
                 : currentLevel === 10 ? 'stormRing' : currentLevel === 11 ? 'duneHelm'
-                : currentLevel === 17 ? 'reefBloom' : 'wreckageHull';
+                : isNeonReef ? 'reefBloom' : 'wreckageHull';
             const propShape = key === 'abyssalRib' || key === 'duneHelm' ? 'tall'
                 : key === 'stormRing' || key === 'reefBloom' ? 'square' : 'wide';
             scene.environmentProps = [0, 1, 2, 3].map(i => scene.add.image(
@@ -12599,7 +12633,7 @@ function drawBackgroundLayers(scene, frameDelta, time) {
                 if (prop.x < -160) prop.x = 960;
             }
             // Neon Reef: blooms ride the current with a slow vertical surge.
-            if (currentLevel === 17) prop.y += Math.sin(time * 0.001 + i * 1.7) * frameDelta * 0.008;
+            if (isNeonReef) prop.y += Math.sin(time * 0.001 + i * 1.7) * frameDelta * 0.008;
             prop.rotation += frameDelta * 0.000015 * (i % 2 ? 1 : -1);
         });
     } else if (scene.environmentProps) {
@@ -12732,11 +12766,8 @@ function padRight(value, minLength, fillChar) {
 }
 
 function getLeaderboardScopes() {
-    const count = totalLevels();
-    const scopes = [];
-    for (let i = 1; i <= count; i++) scopes.push('level-' + i);
-    scopes.push('campaign');
-    return scopes;
+    return getEffectiveLevelDefs().filter(level => !level.bonus)
+        .map(level => 'level-' + level.id).concat('campaign');
 }
 
 function leaderboardScopeBase(scope) {
@@ -13410,6 +13441,32 @@ function showFloatingText(scene, x, y, message, color, options = {}) {
     });
 }
 
+// One-line stage epitaph for the results card. Keyed by level id; unknown
+// ids show nothing.
+const LEVEL_LORE = {
+    1: 'The void is not empty. It is only waiting for company.',
+    2: 'Sable Maw carved this road. It tolls every ship that flies it.',
+    3: 'Past the shear, up is the only way out.',
+    4: 'The reef sings at night. Tonight it sings for you.',
+    5: 'Ice, light, and things that hunt between them.',
+    6: 'Someone prayed here once. The guns answered instead.',
+    7: 'Every wreck down there was a pilot who almost made it home.',
+    8: 'The battery hums in seven colors. Silence each one.',
+    9: 'The relay still whispers to ships that died listening.',
+    10: 'The spire throws lightning. Ride the gaps between strikes.',
+    11: 'The dunes remember every crash. Walk softly.',
+    12: 'The garden grows over the guns it swallowed.',
+    13: 'The gate opens for the dead and the desperate.',
+    14: 'Ash falls upward here. So does the tyrant.',
+    15: 'Face the sun and do not blink.',
+    16: 'Fast water, low branches, no brakes.',
+    17: 'The foundry builds replacements faster than you can break them.'
+};
+
+function getLevelLore(levelId) {
+    return LEVEL_LORE[levelId] || '';
+}
+
 function endLevel(title, color, options = {}) {
     continuePending = false;
     hideContinueOverlay();
@@ -13540,6 +13597,14 @@ function endLevel(title, color, options = {}) {
         fontFamily: 'monospace', resolution: 2
     }).setOrigin(0.5).setDepth(11).setScrollFactor(0);
     difficultyHint.setInteractive({ useHandCursor: true });
+
+    const loreText = completed && getLevelLore(currentLevel) ? this.add.text(400, 404, getLevelLore(currentLevel), {
+        fontSize: '13px',
+        fill: '#9fb4d8',
+        fontFamily: 'monospace', resolution: 2,
+        align: 'center',
+        wordWrap: { width: 640 }
+    }).setOrigin(0.5).setDepth(12).setScrollFactor(0) : null;
 
     const refreshResultModeLines = () => {
         difficultyHint.setText('<  MODE: ' + formatDifficultyModeName() + '  >');
@@ -13732,7 +13797,7 @@ function endLevel(title, color, options = {}) {
     };
     let continued = false;
     const overlayNodes = [
-        panel, titleText, resultLineText, difficultyHint, statsPanel, statsHeading, scoreText,
+        panel, titleText, resultLineText, difficultyHint, loreText, statsPanel, statsHeading, scoreText,
         personalBestText, statsText, leaderboardPanel, leaderboardTitle, leaderboardChampion, leaderboardText,
         nameLabel, nameValue, postStatusText, shareStatusText, shareText, restartBg, restartText, actionBg, actionText
     ];
@@ -14325,6 +14390,17 @@ function createTerrainLighting(scene, wall, width, height, options = {}) {
     fx.lineStyle(1, light, 0.4);
     fx.lineBetween(x + 1, y + 1, x + width - 1, y + 1);
     fx.lineBetween(x + 1, y + 1, x + 1, y + height - 1);
+    if (options.litEdge) {
+        // Keep the lit rim inside the solid body so it marks the open lane.
+        const edgeY = options.litEdge === 'top' ? y : y + height - 6;
+        fx.fillStyle(0x0d463f, 0.96);
+        fx.fillRect(x, edgeY, width, 6);
+        fx.fillStyle(0x9cf8ce, 0.96);
+        fx.fillRect(x, edgeY + 2, width, 2);
+        fx.fillStyle(0xd9ffed, 1);
+        fx.fillRect(x + 3, edgeY + 1, 10, 4);
+        fx.fillRect(x + width - 13, edgeY + 1, 10, 4);
+    }
 }
 
 function updatePlayerAnimation(scene, time) {

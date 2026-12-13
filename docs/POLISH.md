@@ -12,8 +12,9 @@ Engineering after ship lives in [IMPROVEMENTS.md](../IMPROVEMENTS.md).
 Do not re-spend effort here.
 
 - Core campaign L1–L3: OPEN SPACE, THE CANYON, SINGULARITY RUN (intro escape →
-  REALITY SHEAR → vertical gauntlet → black-hole final), plus bonus L4–L8
-  (L4–L7 arcs + L8 PRISM BATTERY, `bonus=true`, ranked on their own boards).
+  REALITY SHEAR → vertical gauntlet → black-hole final), then NEON REEF (L4) in
+  the campaign path and bonus stages L5–L17 (`bonus=true`, ranked on their own
+  boards).
 - Title with Space Cadet / Hotshot / Supernova, local two-player, Launch.
   Gameplay and run timing start at launch; retry and later levels skip the
   title.
@@ -37,13 +38,18 @@ skilled human clear.
 
 ## What release still does not have
 
-1. A skilled Hotshot clear of L1–L3 with no `?level=`.
-2. An L3 vertical opener that teaches fire-up instead of punishing it.
-3. Favicon, description, and Open Graph tags.
-4. Phaser that still boots if the CDN is blocked.
-5. Automated cache-bust versioning for changed browser scripts.
-6. Recorded music (tracks are still procedural `waves` / `boss`).
-7. Playwright smoke on CI. Today CI is `node --check` only.
+1. A skilled Hotshot clear of L1–L3 with no `?level=` (bot campaign clears
+   exist; a human clear does not).
+2. A human verdict on the L3 vertical opener and black-hole preview. The
+   code schedules already teach gently for the first 20s after the flip.
+3. Recorded music (tracks are still procedural `waves` / `boss`; optional
+   upgrade, not a ship gate).
+
+Shipped since this list was written: favicon/description/Open Graph tags,
+vendored Phaser with a local fallback if the CDN is blocked, automated
+content-hash `?v=` cache-busting in `npm run build`, per-level clear
+stings, a unique REALITY SHEAR sting, results-card lore lines, hit-stop,
+and a Playwright boot-doctor smoke job in CI (`play-smoke`).
 
 ## Do this in order
 
@@ -66,9 +72,9 @@ the polish backlog.
 | Black-hole preview               | Late gauntlet can read as a soft death     | Foreshadow; keep swallow as a real death class                                                     |
 | L3 length                        | Target ~3.5–4.5 min skilled clear          | Cut gauntlet density if playtests show fatigue                                                     |
 | L2 path rewards                  | Canyon routes exist; choice barely pays    | One exclusive pickup on an alt band; tiny score for visiting 2+ paths                              |
-| Hit-stop                         | Big kills still feel flat                  | 2–4 frames on splitter break, boss phase, bomb                                                     |
-| Flip cinematic                   | `REALITY SHEAR` is a floating label        | Stinger, unique music color, slightly longer hold                                                  |
-| Between-level glue               | Mid-run clears still need more identity    | 1–2 line lore card and a distinct stinger per stage; campaign win now has its own hold and fanfare |
+| Hit-stop                         | Big kills still feel flat                  | Shipped: 55–75 ms sim freeze on splitter break, boss phase, and bomb (`triggerHitStop`)              |
+| Flip cinematic                   | `REALITY SHEAR` is a floating label        | Shipped: camera zoom/rotate + player glide + unique `sfx.shear` sting                                |
+| Between-level glue               | Mid-run clears still need more identity    | Shipped: one lore line per level on the results card + per-level clear sting (`sfx.levelClear`)      |
 
 Skip combo/graze until those land. They retune scoring and the leaderboard.
 Do not add them in the same pass as L3 pacing.
